@@ -16,6 +16,7 @@ export default async (req) => {
     headers: {
       location: "https://discord.com/oauth2/authorize?" + params,
       "set-cookie": cookie("dtod_state", state, 600),
+      "cache-control": "no-store",
     },
   });
 };
