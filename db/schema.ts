@@ -44,3 +44,22 @@ export const uploads = pgTable('hub_uploads', {
 export const subscriptions = pgTable('hub_subscriptions', {
   id: text().primaryKey(), scope: text().notNull(), userId: text('user_id').notNull(), subscription: jsonb().notNull(),
 }, (table) => [index('hub_subscriptions_scope_user').on(table.scope, table.userId)]);
+
+export const announcements = pgTable('hub_announcements', {
+  scope: text().notNull(),
+  id: text().notNull(),
+  title: text().notNull(),
+  content: text().notNull(),
+  category: text().notNull().default('General'),
+  authorId: text('author_id').notNull(),
+  authorName: text('author_name').notNull(),
+  pinned: boolean().notNull().default(false),
+  archived: boolean().notNull().default(false),
+  createdAt: date('created_at').notNull().defaultNow(),
+  updatedAt: date('updated_at').notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.scope, table.id] }),
+  index('hub_announcements_scope_at').on(
+    table.scope, table.createdAt
+  ),
+]);
