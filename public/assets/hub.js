@@ -264,10 +264,10 @@ function announcementEditor(id = '') {
   const item = (model.announcements || [])
     .find(entry => entry.id === id);
 
-  showDialog('announcement', `
-    <h2>${item ? 'Edit Announcement' : 'New Announcement'}</h2>
+  showDialog({ type: 'announcement' }, `
+    <h2 id="detail-title">${item ? 'Edit Announcement' : 'New Announcement'}</h2>
 
-    <form data-form="announcement">
+    <form class="form-grid" data-form="announcement">
       <input type="hidden" name="id"
         value="${text(item?.id || '')}">
 
@@ -493,7 +493,7 @@ function renderDashboard() {
     <tbody>${people.map(({ name, counts }) => `<tr><td><b>${text(name)}</b></td>${contributionColumns.map(([key]) => `<td>${counts[key] || 0}</td>`).join('')}</tr>`).join('') ||
       '<tr><td colspan="6">No contributions this month yet.</td></tr>'}</tbody></table></div>
     <div class="mobile-only team-cards">${people.map(({ name, counts }) => `<article><h3>${text(name)}</h3><dl>${contributionColumns.map(([key, label]) =>
-      `<div><dt>${label}</dt><dd>${counts[key] || 0}</dd></div>`).join('')}</dl></article>`).join('') || '<p>No contributions this month yet.</p>'}</div></section>     </div>     </details>`;`;
+      `<div><dt>${label}</dt><dd>${counts[key] || 0}</dd></div>`).join('')}</dl></article>`).join('') || '<p>No contributions this month yet.</p>'}</div></section>     </div>     </details>`;
 }
 
 function renderGallery() {
@@ -579,6 +579,7 @@ async function openAnnouncementNotification(noteId) {
   }
 
   $('notice').hidden = true;
+  document.querySelector('[data-action=notice]').setAttribute('aria-expanded', 'false');
 
   if (detail.open) detail.close();
 
@@ -1030,38 +1031,11 @@ document.addEventListener('click', (event) => {
   switch (action) {
     case 'nav': return go(value);
     case 'all-themes': return go('All Themes');
-    case 'announcement-create':
-  announcementEditor();
-  break;
-
-  case 'announcement-edit':
-    announcementEditor(target.dataset.id);
-    break;
-  
-  case 'announcement-pin':
-    await perform({
-      action: 'pinAnnouncement',
-      id: target.dataset.id
-    });
-    break;
-  
-  case 'announcement-archive':
-    if (confirm('Archive or restore this announcement?')) {
-      await perform({
-        action: 'archiveAnnouncement',
-        id: target.dataset.id
-      });
-    }
-    break;
-  
-  case 'announcement-delete':
-    if (confirm('Permanently delete this announcement?')) {
-      await perform({
-        action: 'deleteAnnouncement',
-        id: target.dataset.id
-      });
-    }
-    break;
+    case 'announcement-create': return announcementEditor();
+    case 'announcement-edit': return announcementEditor(id);
+    case 'announcement-pin': return run(() => perform({ action: 'pinAnnouncement', id }), target);
+    case 'announcement-archive': return window.confirm('Archive or restore this announcement?') && run(() => perform({ action: 'archiveAnnouncement', id }), target);
+    case 'announcement-delete': return window.confirm('Permanently delete this announcement?') && run(() => perform({ action: 'deleteAnnouncement', id }), target);
     case 'dashboard-filter': go('All Themes', defaults()); statusFilter = value; return render();
     case 'sort': if (sort === value) ascending = !ascending; else { sort = value; ascending = true; } return renderTable();
     case 'view': return viewAssignment(id);
