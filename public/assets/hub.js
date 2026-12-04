@@ -219,15 +219,271 @@ function renderTable() {
       <td>${button('View', 'view', `data-id="${text(row.id)}"`)} ${formLink(row)}</td></tr>`; }).join('') || `<tr><td colspan="${columns.length + 1}">No assignments match these filters.</td></tr>`}</tbody></table>`;
 }
 
+function formatAnnouncement(content) {
+  const source = String(content || '').replace(/\r\n?/g, '\n');
+
+  const inline = (line) => {
+    const parts = line.split(/(https?:\/\/[^\s<>]+)/gi);
+
+    return parts.map((part, index) => {
+      if (index % 2 === 1) {
+        return `<a href="${text(part)}"
+          target="_blank"
+          rel="noopener noreferrer">${text(part)}</a>`;
+      }
+
+      return text(part)
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/__(.+?)__/g, '<u>$1</u>')
+        .replace(/~~(.+?)~~/g, '<s>$1</s>')
+        .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    }).join('');
+  };
+
+  return source.split('\n').map(line => {
+    if (/^###\s/.test(line))
+      return `<h5>${inline(line.slice(4))}</h5>`;
+
+    if (/^##\s/.test(line))
+      return `<h4>${inline(line.slice(3))}</h4>`;
+
+    if (/^#\s/.test(line))
+      return `<h3>${inline(line.slice(2))}</h3>`;
+
+    if (/^[-*]\s/.test(line))
+      return `<div class="announcement-bullet">
+        • ${inline(line.slice(2))}
+      </div>`;
+
+    return line.trim()
+      ? `<div>${inline(line)}</div>`
+      : '<div class="announcement-space"></div>';
+  }).join('');
+}
+function announcementEditor(id = '') {
+  const item = (model.announcements || [])
+    .find(entry => entry.id === id);
+
+  showDialog({ type: 'announcement' }, `
+    <h2 id="detail-title">${item ? 'Edit Announcement' : 'New Announcement'}</h2>
+
+    <form class="form-grid" data-form="announcement">
+      <input type="hidden" name="id"
+        value="${text(item?.id || '')}">
+
+      <label>Title
+        <input name="title" required maxlength="200"
+          value="${text(item?.title || '')}">
+      </label>
+
+      <label>Category
+        <select name="category">
+          ${['General', 'DTOD', 'Shopping Guide']
+            .map(category => option(
+              category,
+              category,
+              item?.category || 'General'
+            )).join('')}
+        </select>
+      </label>
+
+      <label>Announcement
+        <textarea name="content" required
+          rows="12" maxlength="75000"
+          placeholder="Write or paste your announcement here..."
+        >${text(item?.content || '')}</textarea>
+      </label>
+
+      ${!item ? `
+        <label class="announcement-checkbox">
+          <input type="checkbox" name="pinned">
+          Pin this announcement
+        </label>
+      ` : ''}
+
+      <div class="announcement-actions">
+        <button type="submit">
+          ${item ? 'Save Changes' : 'Publish Announcement'}
+        </button>
+      </div>
+    </form>
+  `);
+}
+function renderArchivedAnnouncements() {
+  if (me().role !== 'Admin') return '';
+
+  const items = (model.announcements || [])
+    .filter(item => item.archived);
+
+  return `
+    <details class="archived-announcements">
+      <summary>
+        Archived Announcements (${items.length})
+      </summary>
+
+      ${items.map(item => `
+        <article class="announcement-card archived">
+          <div class="announcement-meta">
+            <span class="announcement-category">
+              ${text(item.category)}
+            </span>
+          </div>
+
+          <h3>${text(item.title)}</h3>
+
+          <p class="muted">
+            ${text(item.authorName)} ·
+            ${shortDate(String(item.createdAt).slice(0, 10))}
+          </p>
+
+          <div class="announcement-body">
+            ${formatAnnouncement(item.content)}
+          </div>
+
+          <div class="announcement-actions">
+            ${button('Restore', 'announcement-archive',
+              `data-id="${text(item.id)}"`)}
+            ${button('Delete', 'announcement-delete',
+              `data-id="${text(item.id)}"`)}
+          </div>
+        </article>
+      `).join('') || `
+        <p class="muted">No archived announcements.</p>
+      `}
+    </details>
+  `;
+}
+function renderAnnouncements() {
+  const admin = me().role === 'Admin';
+  const items = (model.announcements || [])
+    .filter(item => !item.archived);
+
+  return `
+    <section class="panel announcements-panel">
+      <div class="announcement-heading">
+        <div>
+          <h2>Announcements</h2>
+          <p class="muted">
+            Latest updates from the Storytellers team.
+          </p>
+        </div>
+        ${admin ? button(
+          '+ New Announcement',
+          'announcement-create'
+        ) : ''}
+      </div>
+
+      ${items.map(item => `
+        <article class="announcement-card
+          ${item.pinned ? 'announcement-pinned' : ''}"
+          id="announcement-${text(item.id)}">
+
+          <div class="announcement-meta">
+            <span class="announcement-category">
+              ${text(item.category)}
+            </span>
+            ${item.pinned
+              ? '<span class="announcement-pin">Pinned</span>'
+              : ''}
+          </div>
+
+          <h3>${text(item.title)}</h3>
+
+          <div class="announcement-author">
+            ${avatar(userById(item.authorId))}
+            <strong>${text(item.authorName)}</strong>
+            <span class="muted">
+              ${shortDate(String(item.createdAt).slice(0, 10))}
+            </span>
+          </div>
+
+          <div class="announcement-body">
+            ${formatAnnouncement(item.content)}
+          </div>
+
+          ${admin ? `
+            <div class="announcement-actions">
+              ${button('Edit', 'announcement-edit',
+                `data-id="${text(item.id)}"`)}
+              ${button(
+                item.pinned ? 'Unpin' : 'Pin',
+                'announcement-pin',
+                `data-id="${text(item.id)}"`
+              )}
+              ${button('Archive', 'announcement-archive',
+                `data-id="${text(item.id)}"`)}
+              ${button('Delete', 'announcement-delete',
+                `data-id="${text(item.id)}"`)}
+            </div>
+          ` : ''}
+        </article>
+      `).join('') || `
+        <div class="announcement-empty">
+          <h3>No announcements yet</h3>
+          <p>New updates will appear here.</p>
+        </div>
+      `}
+    </section>
+  `;
+}
+function renderUpcomingDeadlines(rows) {
+  const today = isoToday();
+  const groups = new Map();
+
+  rows.forEach(row => {
+    if (!row.deadline ||
+        row.deadline < today ||
+        row.status === 'Approved') return;
+
+    const key = `${row.module}|${row.deadline}`;
+
+    if (!groups.has(key)) {
+      groups.set(key, {
+        module: row.module,
+        deadline: row.deadline,
+        total: 0
+      });
+    }
+
+    groups.get(key).total++;
+  });
+
+  const upcoming = [...groups.values()]
+    .sort((a, b) =>
+      a.deadline.localeCompare(b.deadline)
+    ).slice(0, 6);
+
+  return `
+    <section class="panel upcoming-deadlines">
+      <h2>Upcoming Deadlines</h2>
+      ${upcoming.map(item => `
+        <div class="deadline-row">
+          <div>
+            <strong>${text(item.module)}</strong>
+            <div class="muted">
+              ${item.total} outstanding
+              ${item.total === 1 ? 'theme' : 'themes'}
+            </div>
+          </div>
+          <span class="deadline-date">
+            ${shortDate(item.deadline)}
+          </span>
+        </div>
+      `).join('') || `
+        <p class="muted">No upcoming deadlines.</p>
+      `}
+    </section>
+  `;
+}
 function renderDashboard() {
   const rows = selected();
   const count = (items, status) => items.filter((row) => row.status === status).length;
   const pending = (items) => items.filter((row) => ['Submitted', awaitingSecond].includes(row.status) || row.pending).length;
   const bar = (value, total, color = '#426399') => `<div class="bar"><i style="background:${color};width:${total ? 100 * value / total : 0}%"></i></div>`;
   const { people, totals, contributors } = contributions(rows, model.period);
-  $('content').innerHTML = `<div class="cards">${['Total Themes', ...statuses].map((status, index) => button(`${status}<b>${index ? count(rows, status) : rows.length}</b>`, 'dashboard-filter',
-    `class="card" style="--c:${colors[index - 1] || '#20375c'}" data-value="${index ? status : 'All'}"`)).join('')}</div>
-    <div class="split"><section class="panel"><h2>Assignment status breakdown</h2>${statuses.map((status, index) => `<p>${status} · ${count(rows, status)}</p>${bar(count(rows, status), rows.length, colors[index])}`).join('')}</section>
+  $('content').innerHTML = `     ${renderAnnouncements()} ${renderArchivedAnnouncements()}     <div class="cards dashboard-summary">${['Total Themes', 'Available', 'In Progress', 'Approved'].map((status, index) => button(`${status}<b>${index ? count(rows, status) : rows.length}</b>`, 'dashboard-filter',
+    `class="card" style="--c:${colors[statuses.indexOf(status)] || '#20375c'}" data-value="${index ? status : 'All'}"`)).join('')}</div>
+    ${renderUpcomingDeadlines(rows)}  <details class="dashboard-details">   <summary>Detailed Statistics & Team Contributions</summary>   <div class="dashboard-details-content">  <div class="split"><section class="panel"><h2>Assignment status breakdown</h2>${statuses.map((status, index) => `<p>${status} · ${count(rows, status)}</p>${bar(count(rows, status), rows.length, colors[index])}`).join('')}</section>
     <section class="panel"><h2>Current month by activity</h2>${['DTOD', 'Shopping Guide'].map((module) => { const items = rows.filter((row) => row.module === module); return `<p>${module} · ${count(items, 'Approved')} approved / ${items.length} themes · ${pending(items)} pending review</p>${bar(count(items, 'Approved'), items.length)}`; }).join('')}
     </section></div>
     <section class="panel"><h2>Team Contributions</h2><p class="muted">Celebrating our creative progress together.</p>
@@ -237,7 +493,7 @@ function renderDashboard() {
     <tbody>${people.map(({ name, counts }) => `<tr><td><b>${text(name)}</b></td>${contributionColumns.map(([key]) => `<td>${counts[key] || 0}</td>`).join('')}</tr>`).join('') ||
       '<tr><td colspan="6">No contributions this month yet.</td></tr>'}</tbody></table></div>
     <div class="mobile-only team-cards">${people.map(({ name, counts }) => `<article><h3>${text(name)}</h3><dl>${contributionColumns.map(([key, label]) =>
-      `<div><dt>${label}</dt><dd>${counts[key] || 0}</dd></div>`).join('')}</dl></article>`).join('') || '<p>No contributions this month yet.</p>'}</div></section>`;
+      `<div><dt>${label}</dt><dd>${counts[key] || 0}</dd></div>`).join('')}</dl></article>`).join('') || '<p>No contributions this month yet.</p>'}</div></section>     </div>     </details>`;
 }
 
 function renderGallery() {
@@ -307,7 +563,47 @@ function renderAdmin() {
     ${button('All Themes', 'all-themes')}</div><p>Open an assignment to use the administrative controls granted to your account.</p>
     <p class="muted">${text(me().permissions.map((permission) => model.permissions[permission]).join(' · ') || 'No administrative actions have been granted.')}</p>${coordination}</section>`;
 }
+async function openAnnouncementNotification(noteId) {
+  const note = model.notes.find(item => item.id === noteId);
 
+  if (!note ||
+      note.publication?.type !== 'announcement') return;
+
+  const announcementId = note.publication.announcementId;
+
+  if (!note.seen) {
+    await perform({
+      action: 'markRead',
+      id: noteId
+    });
+  }
+
+  $('notice').hidden = true;
+  document.querySelector('[data-action=notice]').setAttribute('aria-expanded', 'false');
+
+  if (detail.open) detail.close();
+
+  go('Dashboard');
+
+  requestAnimationFrame(() => {
+    const item = document.getElementById(
+      'announcement-' + announcementId
+    );
+
+    if (item) {
+      item.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      });
+
+      item.classList.add('announcement-highlight');
+
+      setTimeout(() => {
+        item.classList.remove('announcement-highlight');
+      }, 3000);
+    }
+  });
+}
 function drawNotifications() {
   if (!model) return;
   $('unread').textContent = model.unread;
@@ -316,7 +612,7 @@ function drawNotifications() {
   if ($('notice').hidden) return;
   $('notice').innerHTML = `<h2>Your notifications</h2>${model.unread ? button('Mark all as read', 'mark-all') : ''}
     ${model.notes.map((note) => { const row = rowById(note.assignment); return `<article${note.seen ? ' style="opacity:.65"' : ''}>
-      ${note.publication ? `<b><a href="${text(publicationUrl(note.publication))}" data-action="note-publication" data-id="${text(note.id)}">${text(note.publication.title)}</a></b><p>${text(note.message)}</p>` : `<b>${text(note.message)}</b>`}
+      ${note.publication ? `<b><a href="${text(note.publication.type === 'announcement'   ? '#announcement-' + note.publication.announcementId   : publicationUrl(note.publication))}" data-action="note-publication" data-id="${text(note.id)}">${text(note.publication.title)}</a></b><p>${text(note.message)}</p>` : `<b>${text(note.message)}</b>`}
       <p class="muted">${text(new Date(note.at).toLocaleString())}</p>
       ${row && !note.publication ? button('View assignment', 'note-view', `data-id="${text(row.id)}" data-value="${text(note.id)}"`) + formLink(row) : ''}
       ${!note.seen ? button('Mark as read', 'mark-read', `data-id="${text(note.id)}"`) : ''}</article>`; }).join('') || '<p>No notifications.</p>'}`;
@@ -699,6 +995,20 @@ document.addEventListener('submit', (event) => {
   if (form.dataset.form === 'import-preview') return previewAnnouncement(fields);
   run(async () => {
     switch (form.dataset.form) {
+      case 'announcement':
+      return perform({
+        action: fields.id
+          ? 'editAnnouncement'
+          : 'createAnnouncement',
+        id: fields.id,
+        title: fields.title,
+        category: fields.category,
+        content: fields.content,
+        pinned: input.has('pinned')
+      }, () => {
+        detail.close();
+        renderDashboard();
+      });
       case 'theme': return id ? perform({ ...fields, action: 'edit', id }, () => viewAssignment(id)) :
         publishThemes({ ...fields, action: 'create' }, (response) => viewAssignment(response.id));
       case 'assign': return perform({ action: 'assign', designerId: fields.designerId, id }, () => viewAssignment(id));
@@ -721,6 +1031,11 @@ document.addEventListener('click', (event) => {
   switch (action) {
     case 'nav': return go(value);
     case 'all-themes': return go('All Themes');
+    case 'announcement-create': return announcementEditor();
+    case 'announcement-edit': return announcementEditor(id);
+    case 'announcement-pin': return run(() => perform({ action: 'pinAnnouncement', id }), target);
+    case 'announcement-archive': return window.confirm('Archive or restore this announcement?') && run(() => perform({ action: 'archiveAnnouncement', id }), target);
+    case 'announcement-delete': return window.confirm('Permanently delete this announcement?') && run(() => perform({ action: 'deleteAnnouncement', id }), target);
     case 'dashboard-filter': go('All Themes', defaults()); statusFilter = value; return render();
     case 'sort': if (sort === value) ascending = !ascending; else { sort = value; ascending = true; } return renderTable();
     case 'view': return viewAssignment(id);
@@ -753,6 +1068,14 @@ document.addEventListener('click', (event) => {
       $('notice').hidden = true; document.querySelector('[data-action=notice]').setAttribute('aria-expanded', 'false');
       viewAssignment(id); return run(() => perform({ action: 'markRead', id: value }), target);
     case 'note-publication': {
+      if (model.notes.find(note => note.id === id)
+          ?.publication?.type === 'announcement') {
+        event.preventDefault();
+        return run(
+          () => openAnnouncementNotification(id),
+          target
+        );
+      }
       const note = model.notes.find((item) => item.id === id);
       if (!note?.publication || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !openPublication(note.publication)) return;
       event.preventDefault();

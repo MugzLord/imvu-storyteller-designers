@@ -5,8 +5,18 @@ import { cancelUpload, downloadImage, finishUpload, receiveChunk, startUpload } 
 import { deadlineReminders, pushKey, updateSubscription } from '../lib/push.js';
 import { HttpError, requireCondition } from '../lib/policy.js';
 
-const actions = new Set(['claim', 'cancel', 'assign', 'edit', 'delete', 'deleteImage', 'submit', 'review', 'comment', 'approveAll',
-  'create', 'import', 'permissions', 'settings', 'preferences', 'profile', 'markRead', 'markAll']);
+const actions = new Set([
+  'claim', 'cancel', 'assign', 'edit', 'delete',
+  'deleteImage', 'submit', 'review', 'comment',
+  'approveAll', 'create', 'import', 'permissions',
+  'settings', 'preferences', 'profile',
+  'markRead', 'markAll',
+  'createAnnouncement',
+  'editAnnouncement',
+  'pinAnnouncement',
+  'archiveAnnouncement',
+  'deleteAnnouncement'
+]);
 
 export default async (req, context) => {
   const url = new URL(req.url);

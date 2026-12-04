@@ -138,3 +138,269 @@ form[data-form=logout] { display: inline-block; }
     color: #ffffff !important;
     background: transparent !important;
 }
+
+/* ========================================
+   DASHBOARD ANNOUNCEMENTS
+   ======================================== */
+
+.announcements-panel {
+  margin-bottom: 20px;
+}
+
+.announcement-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.announcement-heading h2 {
+  margin: 0 0 5px;
+  color: #20375c;
+  font-size: 22px;
+}
+
+.announcement-heading p {
+  margin: 0;
+}
+
+.announcement-heading button {
+  background: #20375c;
+  color: #fff;
+  border: 1px solid #20375c;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.announcement-card {
+  background: #fff;
+  border: 1px solid #dce3ed;
+  border-radius: 8px;
+  padding: 22px;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+
+.announcement-pinned {
+  border-left: 4px solid #20375c;
+  background: #f7f9fc;
+}
+
+.announcement-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.announcement-category {
+  background: #edf2f7;
+  color: #20375c;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 5px 9px;
+  border-radius: 4px;
+  letter-spacing: .5px;
+}
+
+.announcement-pin {
+  color: #20375c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.announcement-card h3 {
+  color: #20375c;
+  font-size: 21px;
+  margin: 8px 0 12px;
+}
+
+.announcement-author {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 18px;
+}
+
+.announcement-author .avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.announcement-body {
+  font-size: 14px;
+  line-height: 1.75;
+  color: #334155;
+  overflow-wrap: anywhere;
+}
+
+.announcement-body h3,
+.announcement-body h4,
+.announcement-body h5 {
+  color: #20375c;
+  margin: 16px 0 8px;
+}
+
+.announcement-body a {
+  color: #315d9c;
+  text-decoration: underline;
+}
+
+.announcement-space {
+  height: 12px;
+}
+
+.announcement-bullet {
+  padding-left: 16px;
+}
+
+.announcement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #dce3ed;
+}
+
+.announcement-actions button {
+  font-size: 12px;
+  border-radius: 5px;
+}
+
+.announcement-actions
+button[data-action="announcement-delete"] {
+  color: #a82c39;
+}
+
+.announcement-empty {
+  padding: 30px 15px;
+  text-align: center;
+  color: #64748b;
+}
+
+.announcement-empty h3 {
+  color: #20375c;
+}
+
+.announcement-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.announcement-checkbox input {
+  width: auto;
+}
+
+.archived-announcements,
+.dashboard-details {
+  background: #fff;
+  border: 1px solid #dce3ed;
+  border-radius: 8px;
+  margin: 16px 0;
+  padding: 16px 20px;
+}
+
+.archived-announcements summary,
+.dashboard-details summary {
+  color: #20375c;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.archived-announcements[open] summary,
+.dashboard-details[open] summary {
+  margin-bottom: 18px;
+}
+
+.announcement-card.archived {
+  background: #f8fafc;
+}
+
+.dashboard-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+
+.upcoming-deadlines {
+  margin-bottom: 20px;
+}
+
+.deadline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid #edf2f7;
+}
+
+.deadline-row:last-child {
+  border-bottom: none;
+}
+
+.deadline-row strong {
+  color: #20375c;
+}
+
+.deadline-date {
+  font-weight: 700;
+  color: #20375c;
+  background: #edf2f7;
+  padding: 7px 12px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.announcement-highlight {
+  outline: 2px solid #426399;
+  outline-offset: 3px;
+}
+
+/* Mobile dashboard */
+
+@media (max-width: 900px) {
+  .dashboard-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .announcement-heading {
+    flex-wrap: wrap;
+  }
+
+  .announcement-card {
+    padding: 16px;
+  }
+
+  .announcement-card h3 {
+    font-size: 18px;
+  }
+
+  .announcement-body {
+    font-size: 13px;
+  }
+
+  .announcement-actions {
+    gap: 6px;
+  }
+
+  .archived-announcements,
+  .dashboard-details {
+    padding: 14px;
+  }
+
+  .deadline-row {
+    font-size: 13px;
+  }
+}
