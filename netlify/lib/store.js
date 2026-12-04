@@ -231,6 +231,32 @@ export async function write(scope, actor, input) {
         };
 
         await tx.insert(announcements).values(record);
+        const recipients = (await directory(tx, scope))
+          .filter((person) => person.id !== user.id);
+
+        for (let index = 0; index < recipients.length; index += 100) {
+          await tx.insert(notifications).values(
+            recipients.slice(index, index + 100).map((person) => ({
+              id: stableId(
+                'announcement-notice',
+                scope,
+                record.id,
+                person.id
+              ),
+              scope,
+              userId: person.id,
+              assignment: record.id,
+              kind: 'announcement',
+              message: `New announcement: ${record.title}`,
+              publication: {
+                type: 'announcement',
+                announcementId: record.id,
+                title: record.title
+              }
+            }))
+          ).onConflictDoNothing();
+        }
+        
 
         await audit(
           tx, scope, user, action,
