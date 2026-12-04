@@ -219,6 +219,47 @@ function renderTable() {
       <td>${button('View', 'view', `data-id="${text(row.id)}"`)} ${formLink(row)}</td></tr>`; }).join('') || `<tr><td colspan="${columns.length + 1}">No assignments match these filters.</td></tr>`}</tbody></table>`;
 }
 
+function formatAnnouncement(content) {
+  const source = String(content || '').replace(/\r\n?/g, '\n');
+
+  const inline = (line) => {
+    const parts = line.split(/(https?:\/\/[^\s<>]+)/gi);
+
+    return parts.map((part, index) => {
+      if (index % 2 === 1) {
+        return `<a href="${text(part)}"
+          target="_blank"
+          rel="noopener noreferrer">${text(part)}</a>`;
+      }
+
+      return text(part)
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/__(.+?)__/g, '<u>$1</u>')
+        .replace(/~~(.+?)~~/g, '<s>$1</s>')
+        .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    }).join('');
+  };
+
+  return source.split('\n').map(line => {
+    if (/^###\s/.test(line))
+      return `<h5>${inline(line.slice(4))}</h5>`;
+
+    if (/^##\s/.test(line))
+      return `<h4>${inline(line.slice(3))}</h4>`;
+
+    if (/^#\s/.test(line))
+      return `<h3>${inline(line.slice(2))}</h3>`;
+
+    if (/^[-*]\s/.test(line))
+      return `<div class="announcement-bullet">
+        • ${inline(line.slice(2))}
+      </div>`;
+
+    return line.trim()
+      ? `<div>${inline(line)}</div>`
+      : '<div class="announcement-space"></div>';
+  }).join('');
+}
 function announcementEditor(id = '') {
   const item = (model.announcements || [])
     .find(entry => entry.id === id);
@@ -268,6 +309,50 @@ function announcementEditor(id = '') {
     </form>
   `);
 }
+function renderArchivedAnnouncements() {
+  if (me().role !== 'Admin') return '';
+
+  const items = (model.announcements || [])
+    .filter(item => item.archived);
+
+  return `
+    <details class="archived-announcements">
+      <summary>
+        Archived Announcements (${items.length})
+      </summary>
+
+      ${items.map(item => `
+        <article class="announcement-card archived">
+          <div class="announcement-meta">
+            <span class="announcement-category">
+              ${text(item.category)}
+            </span>
+          </div>
+
+          <h3>${text(item.title)}</h3>
+
+          <p class="muted">
+            ${text(item.authorName)} ·
+            ${shortDate(String(item.createdAt).slice(0, 10))}
+          </p>
+
+          <div class="announcement-body">
+            ${formatAnnouncement(item.content)}
+          </div>
+
+          <div class="announcement-actions">
+            ${button('Restore', 'announcement-archive',
+              `data-id="${text(item.id)}"`)}
+            ${button('Delete', 'announcement-delete',
+              `data-id="${text(item.id)}"`)}
+          </div>
+        </article>
+      `).join('') || `
+        <p class="muted">No archived announcements.</p>
+      `}
+    </details>
+  `;
+}
 function renderAnnouncements() {
   const admin = me().role === 'Admin';
   const items = (model.announcements || [])
@@ -313,7 +398,7 @@ function renderAnnouncements() {
           </div>
 
           <div class="announcement-body">
-            ${text(item.content)}
+            ${formatAnnouncement(item.content)}
           </div>
 
           ${admin ? `
@@ -396,7 +481,7 @@ function renderDashboard() {
   const pending = (items) => items.filter((row) => ['Submitted', awaitingSecond].includes(row.status) || row.pending).length;
   const bar = (value, total, color = '#426399') => `<div class="bar"><i style="background:${color};width:${total ? 100 * value / total : 0}%"></i></div>`;
   const { people, totals, contributors } = contributions(rows, model.period);
-  $('content').innerHTML = `     ${renderAnnouncements()}     <div class="cards dashboard-summary">${['Total Themes', 'Available', 'In Progress', 'Approved'].map((status, index) => button(`${status}<b>${index ? count(rows, status) : rows.length}</b>`, 'dashboard-filter',
+  $('content').innerHTML = `     ${renderAnnouncements()} ${renderArchivedAnnouncements()}     <div class="cards dashboard-summary">${['Total Themes', 'Available', 'In Progress', 'Approved'].map((status, index) => button(`${status}<b>${index ? count(rows, status) : rows.length}</b>`, 'dashboard-filter',
     `class="card" style="--c:${colors[statuses.indexOf(status)] || '#20375c'}" data-value="${index ? status : 'All'}"`)).join('')}</div>
     ${renderUpcomingDeadlines(rows)}  <details class="dashboard-details">   <summary>Detailed Statistics & Team Contributions</summary>   <div class="dashboard-details-content">  <div class="split"><section class="panel"><h2>Assignment status breakdown</h2>${statuses.map((status, index) => `<p>${status} · ${count(rows, status)}</p>${bar(count(rows, status), rows.length, colors[index])}`).join('')}</section>
     <section class="panel"><h2>Current month by activity</h2>${['DTOD', 'Shopping Guide'].map((module) => { const items = rows.filter((row) => row.module === module); return `<p>${module} · ${count(items, 'Approved')} approved / ${items.length} themes · ${pending(items)} pending review</p>${bar(count(items, 'Approved'), items.length)}`; }).join('')}
@@ -478,7 +563,46 @@ function renderAdmin() {
     ${button('All Themes', 'all-themes')}</div><p>Open an assignment to use the administrative controls granted to your account.</p>
     <p class="muted">${text(me().permissions.map((permission) => model.permissions[permission]).join(' · ') || 'No administrative actions have been granted.')}</p>${coordination}</section>`;
 }
+async function openAnnouncementNotification(noteId) {
+  const note = model.notes.find(item => item.id === noteId);
 
+  if (!note ||
+      note.publication?.type !== 'announcement') return;
+
+  const announcementId = note.publication.announcementId;
+
+  if (!note.seen) {
+    await perform({
+      action: 'markRead',
+      id: noteId
+    });
+  }
+
+  $('notice').hidden = true;
+
+  if (detail.open) detail.close();
+
+  go('Dashboard');
+
+  requestAnimationFrame(() => {
+    const item = document.getElementById(
+      'announcement-' + announcementId
+    );
+
+    if (item) {
+      item.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center'
+      });
+
+      item.classList.add('announcement-highlight');
+
+      setTimeout(() => {
+        item.classList.remove('announcement-highlight');
+      }, 3000);
+    }
+  });
+}
 function drawNotifications() {
   if (!model) return;
   $('unread').textContent = model.unread;
@@ -487,7 +611,7 @@ function drawNotifications() {
   if ($('notice').hidden) return;
   $('notice').innerHTML = `<h2>Your notifications</h2>${model.unread ? button('Mark all as read', 'mark-all') : ''}
     ${model.notes.map((note) => { const row = rowById(note.assignment); return `<article${note.seen ? ' style="opacity:.65"' : ''}>
-      ${note.publication ? `<b><a href="${text(publicationUrl(note.publication))}" data-action="note-publication" data-id="${text(note.id)}">${text(note.publication.title)}</a></b><p>${text(note.message)}</p>` : `<b>${text(note.message)}</b>`}
+      ${note.publication ? `<b><a href="${text(note.publication.type === 'announcement'   ? '#announcement-' + note.publication.announcementId   : publicationUrl(note.publication))}" data-action="note-publication" data-id="${text(note.id)}">${text(note.publication.title)}</a></b><p>${text(note.message)}</p>` : `<b>${text(note.message)}</b>`}
       <p class="muted">${text(new Date(note.at).toLocaleString())}</p>
       ${row && !note.publication ? button('View assignment', 'note-view', `data-id="${text(row.id)}" data-value="${text(note.id)}"`) + formLink(row) : ''}
       ${!note.seen ? button('Mark as read', 'mark-read', `data-id="${text(note.id)}"`) : ''}</article>`; }).join('') || '<p>No notifications.</p>'}`;
@@ -970,6 +1094,14 @@ document.addEventListener('click', (event) => {
       $('notice').hidden = true; document.querySelector('[data-action=notice]').setAttribute('aria-expanded', 'false');
       viewAssignment(id); return run(() => perform({ action: 'markRead', id: value }), target);
     case 'note-publication': {
+      if (model.notes.find(note => note.id === id)
+          ?.publication?.type === 'announcement') {
+        event.preventDefault();
+        return run(
+          () => openAnnouncementNotification(id),
+          target
+        );
+      }
       const note = model.notes.find((item) => item.id === id);
       if (!note?.publication || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !openPublication(note.publication)) return;
       event.preventDefault();
