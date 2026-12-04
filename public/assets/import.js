@@ -26,7 +26,125 @@ function parseDeadline(text, year) {
   return '';
 }
 
+function parseShoppingGuide(source, period, board) {
+  const rows = [];
+  const errors = [];
+
+  const reportingPeriod =
+    /^(\d{4})-(0[1-9]|1[0-2])$/.exec(period);
+
+  if (!reportingPeriod) {
+    return {
+      rows,
+      errors: ['Select a valid reporting month and year.']
+    };
+  }
+
+  const year = reportingPeriod[1];
+  const themes = [];
+  const guidelines = [];
+
+  let section = '';
+  let deadline = '';
+  let collectingCreators = false;
+
+  for (const raw of source.split(/\r?\n/)) {
+    const line = raw.trim();
+
+    if (!line || /^<@&\d+>$/.test(line)) continue;
+
+    if (/Creative Direction/i.test(line)) {
+      section = 'creative';
+      continue;
+    }
+
+    if (/Featured Creators/i.test(line)) {
+      section = 'creators';
+      guidelines.push('\nFEATURED CREATORS');
+      continue;
+    }
+
+    if (/Eligible Creators:/i.test(line)) {
+      collectingCreators = true;
+      guidelines.push('\nELIGIBLE CREATORS:');
+      continue;
+    }
+
+    if (/\*\*.*Timeline.*\*\*/i.test(line)) {
+      section = 'timeline';
+      collectingCreators = false;
+      guidelines.push('\nTIMELINE');
+      continue;
+    }
+
+    const theme = line.match(
+      /^[-+•]\s+\*\*(.+?):\*\*\s*(.+)$/
+    );
+
+    if (section === 'creative' && theme) {
+      themes.push({
+        theme: theme[1].trim(),
+        description: theme[2].trim()
+      });
+      continue;
+    }
+
+    if (section === 'timeline') {
+      if (/all Shopping Guides approved and submitted/i.test(line)
+          && /^[-+•]/.test(line)) {
+        deadline = parseDeadline(line, year);
+      }
+    }
+
+    if (section || collectingCreators) {
+      guidelines.push(
+        line.replace(/\*\*/g, '')
+      );
+    }
+  }
+
+  if (!deadline) {
+    errors.push(
+      'No final Shopping Guide target deadline found.'
+    );
+  }
+
+  if (!themes.length) {
+    errors.push(
+      'No Shopping Guide themes found under Creative Direction.'
+    );
+  }
+
+  const sharedGuidelines = guidelines.join('\n');
+
+  for (const item of themes) {
+    rows.push({
+      theme: item.theme,
+      description: item.description,
+      guidelines: sharedGuidelines,
+      week: deadline
+        ? Math.ceil(Number(deadline.slice(-2)) / 7)
+        : 1,
+      deadline,
+      period,
+      board
+    });
+  }
+
+  if (rows.length > 100) {
+    errors.push('Import up to 100 themes at once.');
+  }
+
+  return { rows, errors };
+}
+
 export function parseAnnouncement(source, period, board) {
+   if (
+    /Shopping Guides?/i.test(source) &&
+    /Creative Direction/i.test(source)
+  ) {
+    return parseShoppingGuide(source, period, board);
+  }
   const rows = [], errors = [];
   const reportingPeriod = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(period);
   if (!reportingPeriod) errors.push('Select a valid reporting month and year.');
