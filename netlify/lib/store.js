@@ -82,7 +82,9 @@ export async function history(scope, url, user) {
   const before = url.searchParams.get('before');
   const cursor = url.searchParams.get('cursor');
   const conditions = [eq(activity.scope, scope)];
-  if (user.role !== 'Admin') conditions.push(ne(activity.action, 'import'));
+  if (user.role !== 'Admin') {
+    for (const action of ['import', 'createAnnouncement', 'editAnnouncement', 'pinAnnouncement', 'archiveAnnouncement', 'deleteAnnouncement']) conditions.push(ne(activity.action, action));
+  }
   if (/^\d{4}$/.test(year || '')) conditions.push(sql`coalesce(${activity.detail}->>'period', to_char(${activity.at} at time zone 'UTC', 'YYYY-MM')) like ${year + '-%'}`);
   if (/^(0[1-9]|1[0-2])$/.test(month || '')) conditions.push(sql`right(coalesce(${activity.detail}->>'period', to_char(${activity.at} at time zone 'UTC', 'YYYY-MM')), 2) = ${month}`);
   if (board && board !== 'all') conditions.push(sql`${activity.detail}->>'board' = ${board}`);
@@ -247,6 +249,7 @@ export async function write(scope, actor, input) {
               userId: person.id,
               assignment: record.id,
               kind: 'announcement',
+              pushed: true,
               message: `New announcement: ${record.title}`,
               publication: {
                 type: 'announcement',
