@@ -116,3 +116,25 @@ form[data-form=logout] { display: inline-block; }
   header button, nav, .notice, .toolbar, #connection, button[data-action=view], .link-button { display: none !important; }
   .scroll { overflow: visible; }
 }
+
+/* Compact notification button */
+#hub header button[data-action="notice"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #ffffff !important;
+    padding: 4px 6px !important;
+    min-width: 0;
+    min-height: 44px;
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+#hub header button[data-action="notice"] #unread {
+    color: #ffffff !important;
+    background: transparent !important;
+}
