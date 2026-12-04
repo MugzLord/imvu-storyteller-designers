@@ -14,6 +14,7 @@ export const DTOD_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSdytIxxVINaPi
 export const DEFAULT_BOARDS = [{ id: 'dtod', name: 'DTOD' }, { id: 'shopping', name: 'Shopping Guide' }];
 export const DATE_NOW = () => new Date().toISOString().slice(0, 10);
 export const list = (value) => (value || '').split(',').map((item) => item.trim()).filter(Boolean);
+export const isAllowlisted = (id) => typeof id === 'string' && /^\d+$/.test(id) && list(process.env.ALLOWED_DISCORD_USER_IDS).includes(id);
 export const ownerId = () => list(process.env.ADMIN_DISCORD_IDS)[0];
 export const clean = (value, length = 200) => typeof value === 'string' ? value.trim().slice(0, length) : '';
 export const discordName = (user) => user.discordDisplayName || user.name;
@@ -22,13 +23,14 @@ export const validDate = (value) => typeof value === 'string' && /^\d{4}-\d\d-\d
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 
 export function access(user) {
-  if (!user?.member) return null;
+  const allowlisted = isAllowlisted(user?.id);
+  if (!user?.member && !allowlisted) return null;
   const owner = user.id === ownerId();
   const roles = list(process.env.DISCORD_ROLE_IDS);
   const admin = Array.isArray(user.permissions);
   const reviewer = list(process.env.REVIEWER_DISCORD_IDS).includes(user.id);
   const viewer = list(process.env.VIEWER_DISCORD_IDS).includes(user.id);
-  if (!owner && !admin && !reviewer && !viewer && roles.length && !roles.some((role) => user.roles.includes(role))) return null;
+  if (!allowlisted && !owner && !admin && !reviewer && !viewer && !roles.some((role) => user.roles.includes(role))) return null;
   const defaultRole = reviewer ? 'Reviewer' : viewer ? 'Viewer' : 'Designer';
   return {
     id: user.id, name: displayName(user), discordUsername: user.name, discordDisplayName: discordName(user),
@@ -62,10 +64,10 @@ export function userAccessChange(actor, target, input) {
   const admin = legacy ? input.admin : input.role === 'Admin';
   const delegated = Array.isArray(target.permissions);
   requireCondition(actor.owner || (!admin && !delegated), 403, 'Only the owner can change administrator access or permissions.');
-  requireCondition(target.member || (actor.owner && delegated && !admin && (legacy || input.role === null)), 403, 'This account is not a member of the required Discord server.');
+  requireCondition(target.member || isAllowlisted(target.id) || (actor.owner && delegated && !admin && (legacy || input.role === null)), 403, 'This account is not a member of the required Discord server or on the allowlist.');
   if (admin) requireCondition(Array.isArray(input.permissions) && input.permissions.every((key) => typeof key === 'string' && Object.hasOwn(permissions, key)), 400, 'Invalid administrative permissions.');
   if (!admin && !legacy && (input.role !== null || !actor.owner)) {
-    requireCondition(discordDefaultRole(target), 403, 'This member does not meet Discord access requirements.');
+    requireCondition(discordDefaultRole(target), 403, 'This account does not meet Discord access requirements.');
   }
   return { permissions: admin ? [...new Set(input.permissions)].sort() : null,
     applicationRole: legacy || admin ? target.applicationRole ?? null : input.role };
