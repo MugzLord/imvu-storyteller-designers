@@ -218,6 +218,56 @@ function renderTable() {
       <td>${image ? imageButton(row, image, 'thumb') : '—'}</td><td class="wrap review-cell">${text(rowComment(row) || '—')}</td>
       <td>${button('View', 'view', `data-id="${text(row.id)}"`)} ${formLink(row)}</td></tr>`; }).join('') || `<tr><td colspan="${columns.length + 1}">No assignments match these filters.</td></tr>`}</tbody></table>`;
 }
+
+function announcementEditor(id = '') {
+  const item = (model.announcements || [])
+    .find(entry => entry.id === id);
+
+  showDialog('announcement', `
+    <h2>${item ? 'Edit Announcement' : 'New Announcement'}</h2>
+
+    <form data-form="announcement">
+      <input type="hidden" name="id"
+        value="${text(item?.id || '')}">
+
+      <label>Title
+        <input name="title" required maxlength="200"
+          value="${text(item?.title || '')}">
+      </label>
+
+      <label>Category
+        <select name="category">
+          ${['General', 'DTOD', 'Shopping Guide']
+            .map(category => option(
+              category,
+              category,
+              item?.category || 'General'
+            )).join('')}
+        </select>
+      </label>
+
+      <label>Announcement
+        <textarea name="content" required
+          rows="12" maxlength="75000"
+          placeholder="Write or paste your announcement here..."
+        >${text(item?.content || '')}</textarea>
+      </label>
+
+      ${!item ? `
+        <label class="announcement-checkbox">
+          <input type="checkbox" name="pinned">
+          Pin this announcement
+        </label>
+      ` : ''}
+
+      <div class="announcement-actions">
+        <button type="submit">
+          ${item ? 'Save Changes' : 'Publish Announcement'}
+        </button>
+      </div>
+    </form>
+  `);
+}
 function renderAnnouncements() {
   const admin = me().role === 'Admin';
   const items = (model.announcements || [])
@@ -820,6 +870,20 @@ document.addEventListener('submit', (event) => {
   if (form.dataset.form === 'import-preview') return previewAnnouncement(fields);
   run(async () => {
     switch (form.dataset.form) {
+      case 'announcement':
+      return perform({
+        action: fields.id
+          ? 'editAnnouncement'
+          : 'createAnnouncement',
+        id: fields.id,
+        title: fields.title,
+        category: fields.category,
+        content: fields.content,
+        pinned: input.has('pinned')
+      }, () => {
+        detail.close();
+        renderDashboard();
+      });
       case 'theme': return id ? perform({ ...fields, action: 'edit', id }, () => viewAssignment(id)) :
         publishThemes({ ...fields, action: 'create' }, (response) => viewAssignment(response.id));
       case 'assign': return perform({ action: 'assign', designerId: fields.designerId, id }, () => viewAssignment(id));
@@ -842,6 +906,38 @@ document.addEventListener('click', (event) => {
   switch (action) {
     case 'nav': return go(value);
     case 'all-themes': return go('All Themes');
+    case 'announcement-create':
+  announcementEditor();
+  break;
+
+  case 'announcement-edit':
+    announcementEditor(target.dataset.id);
+    break;
+  
+  case 'announcement-pin':
+    await perform({
+      action: 'pinAnnouncement',
+      id: target.dataset.id
+    });
+    break;
+  
+  case 'announcement-archive':
+    if (confirm('Archive or restore this announcement?')) {
+      await perform({
+        action: 'archiveAnnouncement',
+        id: target.dataset.id
+      });
+    }
+    break;
+  
+  case 'announcement-delete':
+    if (confirm('Permanently delete this announcement?')) {
+      await perform({
+        action: 'deleteAnnouncement',
+        id: target.dataset.id
+      });
+    }
+    break;
     case 'dashboard-filter': go('All Themes', defaults()); statusFilter = value; return render();
     case 'sort': if (sort === value) ascending = !ascending; else { sort = value; ascending = true; } return renderTable();
     case 'view': return viewAssignment(id);
