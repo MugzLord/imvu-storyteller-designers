@@ -308,7 +308,7 @@ function renderAnnouncements() {
             ${avatar(userById(item.authorId))}
             <strong>${text(item.authorName)}</strong>
             <span class="muted">
-              ${shortDate(item.createdAt)}
+              ${shortDate(String(item.createdAt).slice(0, 10))}
             </span>
           </div>
 
@@ -408,7 +408,7 @@ function renderDashboard() {
     <tbody>${people.map(({ name, counts }) => `<tr><td><b>${text(name)}</b></td>${contributionColumns.map(([key]) => `<td>${counts[key] || 0}</td>`).join('')}</tr>`).join('') ||
       '<tr><td colspan="6">No contributions this month yet.</td></tr>'}</tbody></table></div>
     <div class="mobile-only team-cards">${people.map(({ name, counts }) => `<article><h3>${text(name)}</h3><dl>${contributionColumns.map(([key, label]) =>
-      `<div><dt>${label}</dt><dd>${counts[key] || 0}</dd></div>`).join('')}</dl></article>`).join('') || '<p>No contributions this month yet.</div></section>   </div> </details>`;`;
+      `<div><dt>${label}</dt><dd>${counts[key] || 0}</dd></div>`).join('')}</dl></article>`).join('') || '<p>No contributions this month yet.</p>'}</div></section>     </div>     </details>`;`;
 }
 
 function renderGallery() {
