@@ -218,15 +218,87 @@ function renderTable() {
       <td>${image ? imageButton(row, image, 'thumb') : '—'}</td><td class="wrap review-cell">${text(rowComment(row) || '—')}</td>
       <td>${button('View', 'view', `data-id="${text(row.id)}"`)} ${formLink(row)}</td></tr>`; }).join('') || `<tr><td colspan="${columns.length + 1}">No assignments match these filters.</td></tr>`}</tbody></table>`;
 }
+function renderAnnouncements() {
+  const admin = me().role === 'Admin';
+  const items = (model.announcements || [])
+    .filter(item => !item.archived);
 
+  return `
+    <section class="panel announcements-panel">
+      <div class="announcement-heading">
+        <div>
+          <h2>Announcements</h2>
+          <p class="muted">
+            Latest updates from the Storytellers team.
+          </p>
+        </div>
+        ${admin ? button(
+          '+ New Announcement',
+          'announcement-create'
+        ) : ''}
+      </div>
+
+      ${items.map(item => `
+        <article class="announcement-card
+          ${item.pinned ? 'announcement-pinned' : ''}"
+          id="announcement-${text(item.id)}">
+
+          <div class="announcement-meta">
+            <span class="announcement-category">
+              ${text(item.category)}
+            </span>
+            ${item.pinned
+              ? '<span class="announcement-pin">Pinned</span>'
+              : ''}
+          </div>
+
+          <h3>${text(item.title)}</h3>
+
+          <div class="announcement-author">
+            ${avatar(userById(item.authorId))}
+            <strong>${text(item.authorName)}</strong>
+            <span class="muted">
+              ${shortDate(item.createdAt)}
+            </span>
+          </div>
+
+          <div class="announcement-body">
+            ${text(item.content)}
+          </div>
+
+          ${admin ? `
+            <div class="announcement-actions">
+              ${button('Edit', 'announcement-edit',
+                `data-id="${text(item.id)}"`)}
+              ${button(
+                item.pinned ? 'Unpin' : 'Pin',
+                'announcement-pin',
+                `data-id="${text(item.id)}"`
+              )}
+              ${button('Archive', 'announcement-archive',
+                `data-id="${text(item.id)}"`)}
+              ${button('Delete', 'announcement-delete',
+                `data-id="${text(item.id)}"`)}
+            </div>
+          ` : ''}
+        </article>
+      `).join('') || `
+        <div class="announcement-empty">
+          <h3>No announcements yet</h3>
+          <p>New updates will appear here.</p>
+        </div>
+      `}
+    </section>
+  `;
+}
 function renderDashboard() {
   const rows = selected();
   const count = (items, status) => items.filter((row) => row.status === status).length;
   const pending = (items) => items.filter((row) => ['Submitted', awaitingSecond].includes(row.status) || row.pending).length;
   const bar = (value, total, color = '#426399') => `<div class="bar"><i style="background:${color};width:${total ? 100 * value / total : 0}%"></i></div>`;
   const { people, totals, contributors } = contributions(rows, model.period);
-  $('content').innerHTML = `<div class="cards">${['Total Themes', ...statuses].map((status, index) => button(`${status}<b>${index ? count(rows, status) : rows.length}</b>`, 'dashboard-filter',
-    `class="card" style="--c:${colors[index - 1] || '#20375c'}" data-value="${index ? status : 'All'}"`)).join('')}</div>
+  $('content').innerHTML = `     ${renderAnnouncements()}     <div class="cards dashboard-summary">${['Total Themes', 'Available', 'In Progress', 'Approved'].map((status, index) => button(`${status}<b>${index ? count(rows, status) : rows.length}</b>`, 'dashboard-filter',
+    `class="card" style="--c:${colors[statuses.indexOf(status)] || '#20375c'}" data-value="${index ? status : 'All'}"`)).join('')}</div>
     <div class="split"><section class="panel"><h2>Assignment status breakdown</h2>${statuses.map((status, index) => `<p>${status} · ${count(rows, status)}</p>${bar(count(rows, status), rows.length, colors[index])}`).join('')}</section>
     <section class="panel"><h2>Current month by activity</h2>${['DTOD', 'Shopping Guide'].map((module) => { const items = rows.filter((row) => row.module === module); return `<p>${module} · ${count(items, 'Approved')} approved / ${items.length} themes · ${pending(items)} pending review</p>${bar(count(items, 'Approved'), items.length)}`; }).join('')}
     </section></div>
