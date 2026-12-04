@@ -1,58 +1,21 @@
-# Assignment Tracker (DTOD + Shopping Guide) – setup (Netlify + Discord login)
+# IMVU Storytellers Designers Hub
 
-## 1. Create the Discord app (free, ~3 min)
-1. Go to https://discord.com/developers/applications → **New Application**.
-2. Open **OAuth2**. Copy the **Client ID**, and **Reset Secret** to copy the **Client Secret**.
-3. Under **Redirects**, add:  `https://YOUR-SITE.netlify.app/api/callback`
-   (use the real site name from step 3 below; you can come back and add it after deploying).
+The hub uses the existing Netlify Functions and Discord OAuth application. It manages DTOD and Shopping Guide assignments, design submissions, reviews, and notifications.
 
-## 2. Collect your IDs
-Discord → Settings → Advanced → turn on **Developer Mode**. Then right-click to **Copy ID**:
-- the **server** icon → server ID
-- your **own name** → your user ID (you become admin)
-- the **role** that's allowed to edit → role ID (you gave 1563236751533936711)
+## Access and configuration
 
-## 3. Deploy to Netlify
-Drag-and-drop does NOT install the dependency the functions need, so use one of these:
+- Keep the existing Discord client, guild, session secret, and production OAuth callback (`/api/callback`). To test on a preview hostname, add that hostname's exact HTTPS `/api/callback` URL to the same Discord application's redirect list. Do not remove the production entry.
+- The first ID in `ADMIN_DISCORD_IDS` is the protected owner. Only the owner can appoint or remove Admins and assign their permissions. Admins with **Manage user roles** may change eligible members' Designer, Reviewer, or Viewer roles through **Admin → Users & Permissions**, but cannot change their own access or that of other Admins. A member appears in that directory after attempting to sign in. `REVIEWER_DISCORD_IDS` and `VIEWER_DISCORD_IDS` continue to grant eligibility and set default roles. Other guild members still need a role from `DISCORD_ROLE_IDS` when it is set; a non-Admin role override does not grant Discord access.
+- **My Profile → Edit Profile** sets a preferred display name, or uses the Discord server nickname or Discord display name when not set. Discord usernames, IDs, and avatars remain separate from editable names. Name, role, and permission changes are recorded in the Activity Log by Discord ID.
+- Sessions retain the existing 24-hour lifetime, with Discord access checked again at most five minutes after the latest successful check when the app is active. Sessions issued before the update must sign in once again because those sessions cannot be revalidated.
+- The owner can configure the Shopping Guide official form in **Admin → System settings**. The button stays hidden until a URL is configured and the assignment is fully approved. DTOD's form is configured separately.
+- A reviewer can make a final decision or record a first approval and request another reviewer. Images awaiting a second approval are excluded from Shopping Guide bulk approval and must be reviewed individually by a different eligible reviewer.
+- Bulk imports use the selected reporting month and year and require a valid week and deadline for each theme. An Admin who has import permission but not deadline permission can preview the parsed deadlines but cannot publish them.
+- Team Contributions and My Contributions report assignment progress for the current month across DTOD and Shopping Guide. Designs Approved and Works in Progress count assignments, and Contributors counts unique Discord accounts.
 
-**Option A – GitHub (easiest long-term)**
-1. Create a free GitHub account/repo and upload this whole folder.
-2. In Netlify: **Add new site → Import an existing project → GitHub** → pick the repo → Deploy.
+## Data and verification
 
-**Option B – Netlify CLI**
-```
-npm install -g netlify-cli
-cd dtod-tracker
-npm install
-netlify login
-netlify deploy --prod
-```
-(choose "Create & configure a new project" when asked)
-
-Rename the site under **Site configuration → Change site name** → `yourteam-dtod.netlify.app`.
-
-## 4. Add settings in Netlify
-**Site configuration → Environment variables**, add:
-
-| Name | Value |
-|---|---|
-| `DISCORD_CLIENT_ID` | from step 1 |
-| `DISCORD_CLIENT_SECRET` | from step 1 |
-| `DISCORD_GUILD_ID` | server ID |
-| `DISCORD_ROLE_IDS` | `1563236751533936711` (several roles: comma-separated; leave empty = any server member) |
-| `ADMIN_DISCORD_IDS` | your user ID (several: comma-separated) |
-| `SESSION_SECRET` | any long random text (32+ characters) |
-
-Then **redeploy** (Deploys → Trigger deploy) so the settings apply.
-
-## 5. Test
-Open your site → **Log in with Discord** → approve. Someone without the role should see "Access not granted".
-
-## Notes
-- Admins (the IDs above) can add/remove themes and reset; everyone with the role can edit designers/statuses.
-- Logins last 24 hours, so a removed role takes up to a day to stop working.
-- The page refreshes every 10 seconds, so edits appear for others within a few seconds.
-- Data is stored in Netlify Blobs (included on the Free plan, drawing from the 300 monthly credits).
-- Boards (tabs at the top): DTOD and Shopping Guide come ready-made; admins can add more with "Add board". Each board has its own themes, designers and stats. "Clear assignments" only clears the board you're viewing.
-- The tracker isn't tied to one month: admins add themes for any week and date, they're grouped by month and week, and a month filter sits next to Print.
-- Starting data = the December 2026 assignments; it's used until the first edit is saved.
+- Netlify Database holds shared records and audit history. Netlify applies migrations at deploy time. Netlify Blobs stores original images and previous versions. Individual images can be up to 15 MiB; the hub does not resize, crop, or recompress them. Both services draw on the site's usage allowance; no external storage service or separate application is required.
+- On the first authorised production visit, the hub imports saved legacy records from Netlify Blobs without deleting or rewriting the old store. It excludes unchanged starter records and does not copy production data into the preview. An Admin with assignment permission can link legacy display-name assignments to their actual Discord users.
+- Production schedules reminders for the day before and the day of a deadline, in UTC. Browser push is optional per device and depends on browser permission and compatibility. Scheduled push delivery runs on production; in-app deadline reminders appear in the preview when the user opens the hub.
+- Use a non-production preview to verify sign-in, the four roles and delegation, concurrent claims, image review and original download, and responsive navigation before publishing. The preview hostname must be authorised in Discord before real accounts can sign in there.

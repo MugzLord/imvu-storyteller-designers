@@ -1,202 +1,67 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assignment Tracker</title>
-<style>
-:root{--bg:#111319;--card:#1b1e27;--line:#303442;--text:#eceef5;--muted:#a4aaba;--field:#242936;--fieldline:#424858;--hover:#353b4b;--c-av:#8ee0b1;--c-as:#a9c5ff;--c-pr:#f4cd83;--c-ip:#f0a3c4;--c-su:#b4a0ff;--ok:#8ee0b1;--warn:#f4cd83;--blurple:#5865f2}
-@media(prefers-color-scheme:light){:root{--bg:#f5f6fa;--card:#fff;--line:#dfe2ea;--text:#1a1d27;--muted:#626a7d;--field:#f0f2f7;--fieldline:#cdd2de;--hover:#e3e7f0;--c-av:#13795b;--c-as:#2457c5;--c-pr:#9a6a00;--c-ip:#b02a6b;--c-su:#5b3fc4;--ok:#13795b;--warn:#9a6a00}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:1050px;margin:auto;padding:40px 20px}
-small,.muted{color:var(--muted)}
-h1{font-size:32px;margin:8px 0}h2{font-size:19px;margin:0}
-header{margin-bottom:26px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0}
-.stat,section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
-.stat strong{display:block;font-size:28px;margin-top:5px}
-section{margin:16px 0;overflow-x:auto}
-.week{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
-table{width:100%;border-collapse:collapse;min-width:540px}
-th,td{text-align:left;padding:12px 8px;border-top:1px solid var(--line)}
-th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px}
-input,select,button{font:inherit;color:inherit;background:var(--field);border:1px solid var(--fieldline);border-radius:7px;padding:8px;max-width:100%}
-input{width:100%}
-select[data-status="Available"]{color:var(--c-av)}select[data-status="Assigned"]{color:var(--c-as)}select[data-status="Provisional"]{color:var(--c-pr)}select[data-status="In progress"]{color:var(--c-ip)}select[data-status="Submitted"]{color:var(--c-su)}
-button{cursor:pointer}button:hover{background:var(--hover)}
-.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.who{margin-left:auto;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:10px}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:6px}
-.dot.off{background:var(--warn)}
-.addform{display:none;gap:10px;flex-wrap:wrap;align-items:end;margin:18px 0 0}.addform.show{display:flex}
-.addform label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
-.addform input{width:auto}#aWeek{width:90px}#aTheme{width:220px}
-.rm{padding:5px 9px;font-size:13px}
-.empty{padding:24px;text-align:center}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 4px}.tab{border-radius:999px;padding:8px 16px}.tab.on{background:var(--text);color:var(--bg);border-color:var(--text)}
-.login{min-height:70vh;display:grid;place-items:center;text-align:center}
-.login a{display:inline-block;margin-top:16px;background:var(--blurple);color:#fff;text-decoration:none;padding:12px 22px;border-radius:9px;font-weight:600}
-footer{margin-top:20px;font-size:13px}
-[hidden]{display:none!important}
-@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:600px){main{padding:24px 12px}h1{font-size:25px}.stat{padding:12px}.stat strong{font-size:23px}}
-@media print{:root{--bg:#fff;--card:#fff;--text:#000;--line:#ccc;--field:#fff;--muted:#555}input,select{border:0;color:#000!important}.actions,.addform,footer,.rm{display:none!important}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/assets/hub-logo.png">
+  <link rel="stylesheet" href="/assets/v11.css">
+  <link rel="stylesheet" href="/assets/hub.css">
+  <title>IMVU Storytellers Designers Hub</title>
+  <script type="module" src="/assets/hub.js"></script>
 </head>
 <body>
-<main>
-<div id="loginView" class="login" hidden>
-  <div>
-    <small>STORYTELLER DESIGNERS</small>
-    <h1>Assignment Tracker</h1>
-    <p class="muted">Log in with Discord to view and update assignments.</p>
-    <a href="/api/login">Log in with Discord</a>
+  <main id="welcome" class="welcome">
+    <div class="signin panel">
+      <img src="/assets/hub-logo.png" width="96" height="96" alt="">
+      <h1>IMVU STORYTELLER DESIGNERS</h1>
+      <p>Creative assignments &amp; review management</p>
+      <p id="signin-status" class="muted" role="status">Checking your session…</p>
+      <a id="signin-link" class="primary link-button" href="/api/login" target="_top" hidden>Log in with Discord</a>
+      <p class="signin-note muted">Note: Access is restricted to authorised members of the IMVU Storytellers Designers team.</p>
+    </div>
+  </main>
+  <div id="hub" hidden>
+    <header>
+      <img class="brand" src="/assets/hub-logo.png" alt="">
+      <div><strong>IMVU Storytellers Designers Hub</strong><small>Creative assignments &amp; review management</small></div>
+      <div class="spacer"></div>
+      <button data-action="notice" aria-label="Notifications" aria-controls="notice" aria-expanded="false">🔔 <span id="unread">0</span></button>
+      <button class="profilebtn" id="profile" data-action="profile" aria-label="My profile"></button>
+    </header>
+    <nav id="navigation" aria-label="Main navigation"></nav>
+    <aside id="notice" class="notice" hidden aria-label="Your notifications"></aside>
+    <main>
+      <h1 id="heading"></h1>
+      <p id="subtitle"></p>
+      <p id="connection" class="muted" role="status" hidden></p>
+      <div class="toolbar" id="page-toolbar">
+        <select id="year" aria-label="Reporting year"></select>
+        <select id="month" aria-label="Reporting month"></select>
+        <select id="activity" aria-label="Activity"></select>
+        <select id="photo-user" aria-label="Designer"></select>
+        <div class="spacer"></div>
+        <button data-action="csv">Export CSV</button>
+        <button data-action="print">Print / PDF</button>
+      </div>
+      <div id="content"></div>
+    </main>
   </div>
-</div>
-
-<div id="appView" hidden>
-<header>
-  <small>STORYTELLER DESIGNERS</small>
-  <h1>Assignment Tracker</h1>
-  <p class="muted">Allocation and submission deadlines</p>
-</header>
-
-<div class="tabs" id="tabs"></div>
-
-<div class="stats">
-  <div class="stat">Total themes<strong id="total">–</strong></div>
-  <div class="stat">Available<strong id="available">–</strong></div>
-  <div class="stat">Assigned / in progress<strong id="active">–</strong></div>
-  <div class="stat">Submitted<strong id="submitted">–</strong></div>
-</div>
-
-<div class="actions">
-  <button id="print">Print / Save PDF</button>
-  <select id="mFilter" aria-label="Filter by month"></select>
-  <button id="reset" hidden>Clear assignments</button>
-  <button id="resetYes" hidden>Yes, clear this board</button>
-  <button id="resetNo" hidden>Cancel</button>
-  <div class="who"><span><span class="dot" id="dot"></span><span id="syncText">Live</span></span><span id="who"></span><a href="/api/logout" class="muted">Log out</a></div>
-</div>
-
-<form class="addform" id="addform" onsubmit="return false">
-  <label>Week no.<input id="aWeek" type="number" min="1" max="60" placeholder="6"></label>
-  <label>Theme<input id="aTheme" type="text" maxlength="60" placeholder="Theme name"></label>
-  <label>Deadline<input id="aDate" type="date"></label>
-  <button id="aBtn" type="button">Add theme</button>
-  <span id="aMsg" class="muted"></span>
-</form>
-
-<form class="addform" id="boardform" onsubmit="return false">
-  <label>New board<input id="bName" type="text" maxlength="30" placeholder="e.g. Shopping Guide"></label>
-  <button id="bBtn" type="button">Add board</button>
-  <span id="bMsg" class="muted"></span>
-</form>
-
-<div id="weeks"></div>
-
-<footer class="muted">Updates appear for everyone within a few seconds. Provisional offers are not confirmed assignments. Only admins can add or remove themes and boards.</footer>
-</div>
-</main>
-
-<script>
-const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const STATUSES=['Available','Provisional','Assigned','In progress','Submitted'];
-const $=id=>document.getElementById(id);
-let me=null,themes=[],boards=[],rows={},currentBoard='dtod';
-let monthFilter='all';
-const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
-function monthLabel(k){const m=/^(\d{4})-(\d{2})$/.exec(k);return m?MN[+m[2]-1]+' '+m[1]:'No date'}
-const monthOf=t=>(t.deadline||'').slice(0,7);
-const boardThemes=()=>themes.filter(t=>(t.board||'dtod')===currentBoard);
-const shown=()=>boardThemes().filter(t=>monthFilter==='all'||monthOf(t)===monthFilter);
-function renderTabs(){const t=$('tabs');t.replaceChildren();if(!boards.some(b=>b.id===currentBoard)&&boards.length)currentBoard=boards[0].id;boards.forEach(b=>{const x=document.createElement('button');x.className='tab'+(b.id===currentBoard?' on':'');x.textContent=b.name;x.onclick=()=>{currentBoard=b.id;monthFilter='all';build()};t.append(x)})}
-function fillMonths(){const sel=$('mFilter');if(document.activeElement===sel)return;const ms=[...new Set(boardThemes().map(monthOf))].sort();if(monthFilter!=='all'&&!ms.includes(monthFilter))monthFilter='all';sel.replaceChildren(new Option('All months','all'),...ms.map(k=>new Option(monthLabel(k),k)));sel.value=monthFilter}
-
-function fmt(d){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?(+m[3])+' '+MONTHS[+m[2]-1]+(m[1]!=='2026'?' '+m[1]:''):'–'}
-function setSync(ok,t){$('dot').className='dot'+(ok?'':' off');$('syncText').textContent=t}
-
-async function api(body){
-  const r=await fetch('/api/data',body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});
-  if(r.status===401){showLogin();throw new Error('unauthorized')}
-  const j=await r.json();
-  if(!r.ok)throw new Error(j.error||'error');
-  return j;
-}
-function showLogin(){$('loginView').hidden=false;$('appView').hidden=true}
-function apply(j){me=j.user;themes=j.themes;boards=j.boards||[];$('loginView').hidden=true;$('appView').hidden=false;$('who').textContent=me.name+(me.admin?' (admin)':'');build()}
-
-function build(){
-  const root=$('weeks');root.replaceChildren();rows={};renderTabs();fillMonths();const sh=shown();
-  $('addform').classList.toggle('show',!!me.admin);$('boardform').classList.toggle('show',!!me.admin);
-  $('reset').hidden=!(me.admin&&$('resetYes').hidden);
-  let av=0,act=0,sub=0;
-  sh.forEach(t=>{if(t.status==='Available')av++;else if(t.status==='Submitted')sub++;else act++});
-  $('total').textContent=sh.length;$('available').textContent=av;$('active').textContent=act;$('submitted').textContent=sub;
-  if(!sh.length){const e=document.createElement('section');e.className='empty muted';e.textContent='No themes yet.'+(me.admin?' Add the first one above.':'');root.append(e);return}
-  const weeks={};sh.forEach(t=>{const k=monthOf(t)+'|'+String(t.week).padStart(3,'0');(weeks[k]=weeks[k]||[]).push(t)});
-  Object.keys(weeks).sort().forEach(k=>{
-    const w=+k.split('|')[1];const list=weeks[k].sort((a,b)=>a.deadline.localeCompare(b.deadline)||a.name.localeCompare(b.name));
-    const sec=document.createElement('section');
-    const head=document.createElement('div');head.className='week';
-    const h2=document.createElement('h2');h2.textContent='Week '+w;
-    const sm=document.createElement('small');sm.textContent=monthLabel(k.split('|')[0])+' · '+list.length+(list.length===1?' theme':' themes');
-    head.append(h2,sm);
-    const table=document.createElement('table');
-    table.innerHTML='<thead><tr><th>Theme</th><th>Deadline</th><th>Designer</th><th>Status</th>'+(me.admin?'<th></th>':'')+'</tr></thead>';
-    const tb=document.createElement('tbody');
-    list.forEach(t=>{
-      const tr=document.createElement('tr');
-      tr.insertCell().textContent=t.name;
-      tr.insertCell().textContent=fmt(t.deadline);
-      const input=document.createElement('input');input.placeholder='Unassigned';input.value=t.designer;input.maxLength=60;input.setAttribute('aria-label',t.name+' designer');
-      tr.insertCell().append(input);
-      const select=document.createElement('select');select.setAttribute('aria-label',t.name+' status');
-      STATUSES.forEach(s=>select.add(new Option(s,s)));select.value=t.status;select.dataset.status=t.status;
-      tr.insertCell().append(select);
-      const save=async()=>{
-        try{apply(await api({action:'assign',id:t.id,designer:input.value,status:select.value}));setSync(true,'Live')}
-        catch(e){setSync(false,'Couldn’t save')}
-      };
-      input.onchange=()=>{select.value=select.value;save()};
-      select.onchange=save;
-      if(me.admin){
-        const b=document.createElement('button');b.className='rm';b.textContent='Remove';let timer;
-        b.onclick=async()=>{
-          if(b.dataset.arm){clearTimeout(timer);try{apply(await api({action:'remove',id:t.id}))}catch(e){setSync(false,'Couldn’t remove')}}
-          else{b.dataset.arm=1;b.textContent='Confirm?';timer=setTimeout(()=>{delete b.dataset.arm;b.textContent='Remove'},3000)}
-        };
-        tr.insertCell().append(b);
-      }
-      tb.append(tr);
-    });
-    table.append(tb);sec.append(head,table);root.append(sec);
-  });
-}
-
-$('aBtn').onclick=async()=>{
-  const m=$('aMsg'),week=$('aWeek').value,name=$('aTheme').value.trim(),deadline=$('aDate').value;
-  if(!(parseInt(week,10)>=1)||!name||!deadline){m.textContent='Enter week number, theme and deadline.';return}
-  m.textContent='';
-  try{apply(await api({action:'add',week,name,deadline,board:currentBoard}));$('aTheme').value='';m.textContent='Added.';setTimeout(()=>{if(m.textContent==='Added.')m.textContent=''},2000)}
-  catch(e){m.textContent='Couldn’t add theme.'}
-};
-$('print').onclick=()=>window.print();
-$('bBtn').onclick=async()=>{const m=$('bMsg'),name=$('bName').value.trim();m.textContent='';if(!name){m.textContent='Enter a board name.';return}
-  try{const j=await api({action:'addBoard',name});const before=boards.map(b=>b.id);apply(j);const nb=j.boards.find(b=>!before.includes(b.id));if(nb){currentBoard=nb.id;monthFilter='all';build()}$('bName').value=''}catch(e){m.textContent='Couldn’t add board.'}};
-$('mFilter').onchange=()=>{monthFilter=$('mFilter').value;build()};
-$('reset').onclick=()=>{$('reset').hidden=true;$('resetYes').hidden=$('resetNo').hidden=false};
-$('resetNo').onclick=()=>{$('resetYes').hidden=$('resetNo').hidden=true;$('reset').hidden=false};
-$('resetYes').onclick=async()=>{$('resetYes').hidden=$('resetNo').hidden=true;try{apply(await api({action:'clear',board:currentBoard}))}catch(e){setSync(false,'Clear failed')}};
-
-// Load, then refresh every 10s (paused while someone is typing)
-async function refresh(){
-  const a=document.activeElement;
-  if(me&&a&&(a.tagName==='INPUT'||a.tagName==='SELECT')&&$('weeks').contains(a))return;
-  try{apply(await api());setSync(true,'Live')}
-  catch(e){if(e.message!=='unauthorized')setSync(false,'Offline – retrying')}
-}
-refresh();setInterval(refresh,10000);
-</script>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="detail-closebar"><button class="detail-close" aria-label="Close window" title="Close window" data-action="close-detail">×</button></div>
+    <p id="detail-status" role="status" hidden></p>
+    <div id="detail-body"></div>
+  </dialog>
+  <dialog id="viewer" aria-labelledby="view-title">
+    <div class="toolbar">
+      <strong id="view-title"></strong><div class="spacer"></div>
+      <button data-action="zoom-out" aria-label="Zoom out">−</button><span id="zoom-label"></span>
+      <button data-action="zoom-in" aria-label="Zoom in">+</button><button data-action="fit">Fit</button>
+      <button data-action="actual-size">100%</button><a id="original" download>Download original</a><button class="viewer-close" data-action="close-viewer" aria-label="Close artwork"><span class="viewer-close-label">Close </span>×</button>
+    </div>
+    <div id="stage"><img id="full-image" alt="Submitted artwork"></div>
+    <small id="dimensions"></small>
+  </dialog>
+  <noscript>This application requires JavaScript.</noscript>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const SESSION_HOURS = 24;
 
@@ -17,8 +17,8 @@ export function sign(payload) {
 
 export function verify(token) {
   if (!token) return null;
-  const [body, sig] = token.split(".");
-  if (!body || !sig) return null;
+  const [body, sig, extra] = token.split(".");
+  if (!body || !sig || extra !== undefined) return null;
   const a = Buffer.from(sig), b = Buffer.from(hmac(body));
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   try {
@@ -38,10 +38,24 @@ export function readCookies(req) {
 
 export const getUser = (req) => verify(readCookies(req).dtod_session);
 
+export const derive = (purpose) => createHmac('sha256', secret()).update(purpose).digest();
+
+export function encryptGrant(grant) {
+  const nonce = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', derive('hub/oauth-grants'), nonce);
+  const data = Buffer.concat([cipher.update(JSON.stringify(grant)), cipher.final()]);
+  return Buffer.concat([nonce, cipher.getAuthTag(), data]).toString('base64url');
+}
+
+export function decryptGrant(value) {
+  const data = Buffer.from(value, 'base64url');
+  const cipher = createDecipheriv('aes-256-gcm', derive('hub/oauth-grants'), data.subarray(0, 12));
+  cipher.setAuthTag(data.subarray(12, 28));
+  return JSON.parse(Buffer.concat([cipher.update(data.subarray(28)), cipher.final()]));
+}
+
 export const cookie = (name, value, maxAge) =>
   `${name}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
-
-export const list = (v) => (v || "").split(",").map((s) => s.trim()).filter(Boolean);
 
 export const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), {
