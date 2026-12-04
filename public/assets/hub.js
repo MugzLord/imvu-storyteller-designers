@@ -291,6 +291,55 @@ function renderAnnouncements() {
     </section>
   `;
 }
+function renderUpcomingDeadlines(rows) {
+  const today = isoToday();
+  const groups = new Map();
+
+  rows.forEach(row => {
+    if (!row.deadline ||
+        row.deadline < today ||
+        row.status === 'Approved') return;
+
+    const key = `${row.module}|${row.deadline}`;
+
+    if (!groups.has(key)) {
+      groups.set(key, {
+        module: row.module,
+        deadline: row.deadline,
+        total: 0
+      });
+    }
+
+    groups.get(key).total++;
+  });
+
+  const upcoming = [...groups.values()]
+    .sort((a, b) =>
+      a.deadline.localeCompare(b.deadline)
+    ).slice(0, 6);
+
+  return `
+    <section class="panel upcoming-deadlines">
+      <h2>Upcoming Deadlines</h2>
+      ${upcoming.map(item => `
+        <div class="deadline-row">
+          <div>
+            <strong>${text(item.module)}</strong>
+            <div class="muted">
+              ${item.total} outstanding
+              ${item.total === 1 ? 'theme' : 'themes'}
+            </div>
+          </div>
+          <span class="deadline-date">
+            ${shortDate(item.deadline)}
+          </span>
+        </div>
+      `).join('') || `
+        <p class="muted">No upcoming deadlines.</p>
+      `}
+    </section>
+  `;
+}
 function renderDashboard() {
   const rows = selected();
   const count = (items, status) => items.filter((row) => row.status === status).length;
@@ -299,7 +348,7 @@ function renderDashboard() {
   const { people, totals, contributors } = contributions(rows, model.period);
   $('content').innerHTML = `     ${renderAnnouncements()}     <div class="cards dashboard-summary">${['Total Themes', 'Available', 'In Progress', 'Approved'].map((status, index) => button(`${status}<b>${index ? count(rows, status) : rows.length}</b>`, 'dashboard-filter',
     `class="card" style="--c:${colors[statuses.indexOf(status)] || '#20375c'}" data-value="${index ? status : 'All'}"`)).join('')}</div>
-    <div class="split"><section class="panel"><h2>Assignment status breakdown</h2>${statuses.map((status, index) => `<p>${status} · ${count(rows, status)}</p>${bar(count(rows, status), rows.length, colors[index])}`).join('')}</section>
+    ${renderUpcomingDeadlines(rows)}  <details class="dashboard-details">   <summary>Detailed Statistics & Team Contributions</summary>   <div class="dashboard-details-content">  <div class="split"><section class="panel"><h2>Assignment status breakdown</h2>${statuses.map((status, index) => `<p>${status} · ${count(rows, status)}</p>${bar(count(rows, status), rows.length, colors[index])}`).join('')}</section>
     <section class="panel"><h2>Current month by activity</h2>${['DTOD', 'Shopping Guide'].map((module) => { const items = rows.filter((row) => row.module === module); return `<p>${module} · ${count(items, 'Approved')} approved / ${items.length} themes · ${pending(items)} pending review</p>${bar(count(items, 'Approved'), items.length)}`; }).join('')}
     </section></div>
     <section class="panel"><h2>Team Contributions</h2><p class="muted">Celebrating our creative progress together.</p>
@@ -309,7 +358,7 @@ function renderDashboard() {
     <tbody>${people.map(({ name, counts }) => `<tr><td><b>${text(name)}</b></td>${contributionColumns.map(([key]) => `<td>${counts[key] || 0}</td>`).join('')}</tr>`).join('') ||
       '<tr><td colspan="6">No contributions this month yet.</td></tr>'}</tbody></table></div>
     <div class="mobile-only team-cards">${people.map(({ name, counts }) => `<article><h3>${text(name)}</h3><dl>${contributionColumns.map(([key, label]) =>
-      `<div><dt>${label}</dt><dd>${counts[key] || 0}</dd></div>`).join('')}</dl></article>`).join('') || '<p>No contributions this month yet.</p>'}</div></section>`;
+      `<div><dt>${label}</dt><dd>${counts[key] || 0}</dd></div>`).join('')}</dl></article>`).join('') || '<p>No contributions this month yet.</div></section>   </div> </details>`;`;
 }
 
 function renderGallery() {
