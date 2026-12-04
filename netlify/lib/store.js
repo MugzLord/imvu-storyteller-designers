@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { and, count, desc, eq, lt, ne, sql } from 'drizzle-orm';
 import { getStore } from '@netlify/blobs';
-import { activity, assignments, database, notifications, settings, users } from './db.js';
+import { activity, announcements, assignments, database, notifications, settings, users } from './db.js';
 import { resolveUser } from './discord.js';
 import { access, AWAITING_SECOND, can, DEFAULT_BOARDS, discordDefaultRole, displayName, officialForm, ownerId, permissions, preferredNameValue, requireCondition, userAccessChange, validDate } from './policy.js';
 import { changeAssignment, newTheme } from './workflow.js';
@@ -50,8 +50,22 @@ export async function state(scope, user) {
     can(user, 'assign') || can(user, 'deadline') ? db.select({ actor: activity.actor, name: activity.name, total: count() }).from(activity).where(and(eq(activity.scope, scope),
       eq(activity.action, 'cancel'), sql`${activity.detail}->>'period' = ${period}`)).groupBy(activity.actor, activity.name) : [],
   ]);
+
+  const announcementRows = await db.select()
+  .from(announcements)
+  .where(and(
+    eq(announcements.scope, scope),
+    user.role === 'Admin'
+      ? undefined
+      : eq(announcements.archived, false)
+  ))
+  .orderBy(
+    desc(announcements.pinned),
+    desc(announcements.createdAt)
+  );
   const names = new Map(people.map((person) => [person.id, person.name]));
   return {
+    announcements: announcementRows,
     user, boards: configuration.boards, period, permissions, cancellations, users: people.map(publicUser),
     notes: notes.map(({ id, assignment, message, publication, at, seen }) => ({ id, assignment, message, publication, at, seen })), unread: unread.total,
     form: user.owner ? configuration.form : undefined,
@@ -153,6 +167,141 @@ export async function write(scope, actor, input) {
       await tx.update(settings).set({ form: value }).where(settingsKey(scope));
       await audit(tx, scope, user, action, 'updated the Shopping Guide official form setting', { form: configuration.form }, { form: value });
       return;
+    }
+
+        if ([
+      'createAnnouncement',
+      'editAnnouncement',
+      'pinAnnouncement',
+      'archiveAnnouncement',
+      'deleteAnnouncement'
+    ].includes(action)) {
+
+      requireCondition(
+        user.role === 'Admin',
+        403,
+        'Only administrators can manage announcements.'
+      );
+
+      const now = new Date().toISOString();
+
+      const validateContent = () => {
+        const title = typeof input.title === 'string'
+          ? input.title.trim() : '';
+
+        const content = typeof input.content === 'string'
+          ? input.content.trim() : '';
+
+        const category = input.category || 'General';
+
+        requireCondition(
+          title.length > 0 && title.length <= 200,
+          400,
+          'Enter a valid announcement title.'
+        );
+
+        requireCondition(
+          content.length > 0 && content.length <= 75000,
+          400,
+          'Enter valid announcement content.'
+        );
+
+        requireCondition(
+          ['General', 'DTOD', 'Shopping Guide'].includes(category),
+          400,
+          'Invalid announcement category.'
+        );
+
+        return { title, content, category };
+      };
+
+      if (action === 'createAnnouncement') {
+        const values = validateContent();
+
+        const record = {
+          scope,
+          id: randomUUID(),
+          ...values,
+          authorId: user.id,
+          authorName: user.name,
+          pinned: input.pinned === true,
+          archived: false,
+          createdAt: now,
+          updatedAt: now
+        };
+
+        await tx.insert(announcements).values(record);
+
+        await audit(
+          tx, scope, user, action,
+          `published announcement: ${record.title}`,
+          null, record
+        );
+
+        return record.id;
+      }
+
+      const key = and(
+        eq(announcements.scope, scope),
+        eq(announcements.id, String(input.id || ''))
+      );
+
+      const [existing] = await tx.select()
+        .from(announcements)
+        .where(key)
+        .for('update');
+
+      requireCondition(
+        existing,
+        404,
+        'Announcement not found.'
+      );
+
+      if (action === 'deleteAnnouncement') {
+        await tx.delete(announcements).where(key);
+
+        await audit(
+          tx, scope, user, action,
+          `deleted announcement: ${existing.title}`,
+          existing, null
+        );
+
+        return existing.id;
+      }
+
+      let changes = { updatedAt: now };
+
+      if (action === 'editAnnouncement') {
+        changes = {
+          ...changes,
+          ...validateContent()
+        };
+      }
+
+      if (action === 'pinAnnouncement') {
+        changes.pinned = !existing.pinned;
+      }
+
+      if (action === 'archiveAnnouncement') {
+        changes.archived = !existing.archived;
+
+        if (changes.archived) {
+          changes.pinned = false;
+        }
+      }
+
+      await tx.update(announcements)
+        .set(changes)
+        .where(key);
+
+      await audit(
+        tx, scope, user, action,
+        `updated announcement: ${existing.title}`,
+        existing,
+        { ...existing, ...changes }
+      );
+
+      return existing.id;
     }
     if (action === 'create' || action === 'import') {
       requireCondition(can(user, action), 403, 'You do not have permission for this action.');
