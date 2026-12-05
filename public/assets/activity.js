@@ -11,6 +11,12 @@ const fields = [
   ['theme', 'Theme'], ['period', 'Reporting month', monthValue], ['week', 'Week', (value) => /^[1-9]\d*$/.test(value) ? String(value) : ''],
   ['deadline', 'Deadline', dateValue], ['description', 'Description'], ['guidelines', 'Design guidelines'],
   ['designerName', 'Designer / Storyteller'], ['assigned', 'Date assigned', dateValue], ['status', 'Assignment status'],
+  
+  ['approvedAt', 'Final approval date', (value) => dateValue(String(value || '').slice(0, 10))],
+  ['completedAt', 'Completion date', (value) => dateValue(String(value || '').slice(0, 10))],
+  ['completionReason', 'Completion remarks'],
+  ['completedBy', 'Completion method', (value) => value ? (value === 'system' ? 'Automatic completion' : 'Manual completion by administrator') : ''],
+
 ];
 
 const icons = {
@@ -21,9 +27,14 @@ const icons = {
   review: 'M4 4h16v13h-9l-5 4v-4H4zM8 10l2 2 5-5',
   account: 'M4 20v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   settings: 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6',
+  complete: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM7 12l3 3 7-7',
+  reopen: 'M3 12a9 9 0 1 0 3-7M3 3v9h9',
+
 };
 
 export function activityIcon(action) {
+  if (action === 'complete') return icons.complete;
+  if (action === 'reopen') return icons.reopen;
   if (action === 'import' || action === 'create') return icons.publish;
   if (['claim', 'assign', 'cancel'].includes(action)) return icons.assignment;
   if (['upload', 'deleteImage', 'submit'].includes(action)) return icons.artwork;

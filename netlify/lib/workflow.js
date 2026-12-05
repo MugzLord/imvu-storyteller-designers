@@ -44,7 +44,73 @@ export function changeAssignment(user, row, input, directory, now = new Date().t
   const { action } = input;
   const asset = row.assets.find((image) => image.id === input.asset);
   let text, kind, deleted = false, recipients = [];
+  
+  requireCondition(
+    row.status !== 'Completed' || action === 'reopen',
+    409,
+    'Reopen this completed assignment before making changes.'
+  );
+
   switch (action) {
+    case 'complete': {
+      requireCondition(
+        user.role === 'Admin',
+        403,
+        'Only administrators can complete assignments.'
+      );
+
+      requireCondition(
+        row.designerId || row.designerName,
+        400,
+        'Assign a designer before completing this theme.'
+      );
+
+      const reason = clean(input.reason, 4000);
+
+      requireCondition(
+        reason,
+        400,
+        'Enter a completion remark.'
+      );
+
+      row.statusBeforeCompletion = row.status;
+      row.status = 'Completed';
+      row.completedAt = now;
+      row.completionReason = reason;
+      row.completedBy = user.id;
+
+      text = 'marked the theme as completed';
+      break;
+    }
+
+    case 'reopen': {
+      requireCondition(
+        user.role === 'Admin',
+        403,
+        'Only administrators can reopen assignments.'
+      );
+
+      requireCondition(
+        row.status === 'Completed',
+        409,
+        'This assignment is not completed.'
+      );
+
+      row.status = row.statusBeforeCompletion || 'Approved';
+
+      delete row.completedAt;
+      delete row.completedBy;
+      delete row.completionReason;
+      delete row.statusBeforeCompletion;
+
+      if (row.status === 'Approved') {
+        row.approvedAt = now;
+      }
+
+      text = 'reopened the completed theme';
+      break;
+    }
+
     case 'claim':
       requireCondition(user.role !== 'Viewer', 403, 'Viewers cannot claim assignments.');
       requireCondition(row.status === 'Available' && !row.designerId && !row.designerName, 409, 'This assignment is no longer available.');
@@ -165,5 +231,20 @@ export function changeAssignment(user, row, input, directory, now = new Date().t
     }
     default: requireCondition(false, 400, 'Unknown assignment action.');
   }
+      
+    if (
+      row.status === 'Approved' &&
+      previous.status !== 'Approved'
+    ) {
+      row.approvedAt = now;
+    }
+  
+    if (
+      row.status !== 'Approved' &&
+      row.status !== 'Completed'
+    ) {
+      delete row.approvedAt;
+    }
+
   return { previous, row, text, kind, recipients: [...new Set(recipients.filter(Boolean))], deleted };
 }

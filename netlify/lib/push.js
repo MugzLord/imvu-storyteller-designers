@@ -16,7 +16,7 @@ function vapid() {
     }
   }
   const privateKey = curve.getPrivateKey();
-  return { subject: 'https://helpful-quokka-9fec94.netlify.app', publicKey: curve.getPublicKey().toString('base64url'),
+  return { subject: 'https://imvu-storyteller-designers.netlify.app', publicKey: curve.getPublicKey().toString('base64url'),
     privateKey: Buffer.concat([Buffer.alloc(32 - privateKey.length), privateKey]).toString('base64url') };
 }
 
@@ -47,11 +47,17 @@ export async function deadlineReminders(scope, person) {
   const ids = new Set(eligible.map((user) => user.id));
   if (!ids.size) return;
   const rows = (await db.select({ record: assignments.record }).from(assignments).where(and(eq(assignments.scope, scope), eq(assignments.deleted, false))))
-    .map(({ record }) => record).filter((record) => ids.has(record.designerId) && record.status !== 'Approved' && [today, tomorrow].includes(record.deadline));
-  const reminders = rows.map((row) => ({ id: digest(scope, row.id, row.designerId, row.deadline, today), userId: row.designerId, scope,
-    assignment: row.id, kind: 'deadline', message: `${row.theme} — Due ${row.deadline === today ? 'today' : 'tomorrow'} (${row.deadline}).` }));
-  if (reminders.length) await db.insert(notifications).values(reminders).onConflictDoNothing();
-}
+    
+    .map(({ record }) => record).filter((record) =>
+      ids.has(record.designerId) &&
+      !['Approved', 'Completed'].includes(record.status) &&
+      [today, tomorrow].includes(record.deadline)
+    );
+    
+      const reminders = rows.map((row) => ({ id: digest(scope, row.id, row.designerId, row.deadline, today), userId: row.designerId, scope,
+        assignment: row.id, kind: 'deadline', message: `${row.theme} — Due ${row.deadline === today ? 'today' : 'tomorrow'} (${row.deadline}).` }));
+      if (reminders.length) await db.insert(notifications).values(reminders).onConflictDoNothing();
+    }
 
 export async function deliverPush(scope) {
   const db = database();
