@@ -1154,12 +1154,18 @@ $('signin-link').addEventListener('click', () => {
     try { window.sessionStorage.setItem(publicationReturnKey, new URLSearchParams(target).toString()); } catch {}
   }
 });
+// Refresh only when someone taps or returns to the tab (at most once a minute),
+// so an idle open Hub lets the database sleep.
 let polls = 0;
+let lastPoll = Date.now();
 const poll = () => {
   if (!model || busy || document.visibilityState !== 'visible') return;
+  if (Date.now() - lastPoll < 60_000) return;
+  lastPoll = Date.now();
   polls++;
   refresh({ reminders: polls % 5 === 0 }).catch(report);
 };
 refresh({ reminders: true }).catch((error) => showWelcome(error.status === 401 ? 'Sign in with your authorised Discord account.' : error.message));
-setInterval(poll, 60_000);
 document.addEventListener('visibilitychange', poll);
+document.addEventListener('pointerdown', poll, { passive: true });
+document.addEventListener('keydown', poll);
