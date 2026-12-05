@@ -1,0 +1,16 @@
+CREATE TABLE IF NOT EXISTS hub_settings (scope TEXT PRIMARY KEY NOT NULL, form TEXT NOT NULL DEFAULT '', boards TEXT NOT NULL DEFAULT '[]');
+CREATE TABLE IF NOT EXISTS hub_users (scope TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, avatar TEXT NOT NULL, discord_display_name TEXT, preferred_name TEXT, application_role TEXT, roles TEXT NOT NULL DEFAULT '[]', member INTEGER NOT NULL DEFAULT 1, permissions TEXT, preferences TEXT NOT NULL DEFAULT '{}', PRIMARY KEY (scope, id));
+CREATE TABLE IF NOT EXISTS hub_sessions (id TEXT PRIMARY KEY NOT NULL, scope TEXT NOT NULL, user_id TEXT NOT NULL, "grant" TEXT NOT NULL, checked TEXT NOT NULL, expires TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS hub_sessions_expires ON hub_sessions (expires);
+CREATE TABLE IF NOT EXISTS hub_assignments (scope TEXT NOT NULL, id TEXT NOT NULL, record TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (scope, id));
+CREATE TABLE IF NOT EXISTS hub_activity (id TEXT PRIMARY KEY NOT NULL, scope TEXT NOT NULL, actor TEXT NOT NULL, name TEXT NOT NULL, at TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS hub_activity_scope_at ON hub_activity (scope, at);
+CREATE TABLE IF NOT EXISTS hub_notifications (id TEXT PRIMARY KEY NOT NULL, scope TEXT NOT NULL, user_id TEXT NOT NULL, assignment TEXT NOT NULL, kind TEXT NOT NULL, message TEXT NOT NULL, publication TEXT, at TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 0, pushed INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS hub_notifications_scope_user ON hub_notifications (scope, user_id, at);
+CREATE TABLE IF NOT EXISTS hub_uploads (id TEXT PRIMARY KEY NOT NULL, scope TEXT NOT NULL, sender TEXT NOT NULL, assignment TEXT NOT NULL, expires TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS hub_uploads_expires ON hub_uploads (expires);
+CREATE TABLE IF NOT EXISTS hub_subscriptions (id TEXT PRIMARY KEY NOT NULL, scope TEXT NOT NULL, user_id TEXT NOT NULL, subscription TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS hub_subscriptions_scope_user ON hub_subscriptions (scope, user_id);
+CREATE TABLE IF NOT EXISTS hub_announcements (scope TEXT NOT NULL, id TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'General', author_id TEXT NOT NULL, author_name TEXT NOT NULL, pinned INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (scope, id));
+CREATE INDEX IF NOT EXISTS hub_announcements_scope_at ON hub_announcements (scope, created_at);
+CREATE TABLE IF NOT EXISTS vh_docs (collection TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (collection, id));

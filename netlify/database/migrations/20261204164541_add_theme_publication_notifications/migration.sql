@@ -1,1 +1,0 @@
-ALTER TABLE "hub_notifications" ADD COLUMN "publication" jsonb;

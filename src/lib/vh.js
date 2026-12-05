@@ -1,0 +1,93 @@
+import { randomUUID } from 'node:crypto';
+import { and, count, eq } from 'drizzle-orm';
+import { assignments, database, notifications, vhDocs } from './db.js';
+import { fileStore } from './files.js';
+import { access, HttpError, requireCondition } from './policy.js';
+
+// Volunteer Hub data: the same collections the claude.ai version used, now stored in Cloudflare D1.
+// Everyone who can log in can read them. Who can write is checked here, on the server.
+const COLLECTIONS = ['pics', 'parties', 'appr', 'reqs', 'edits', 'edone', 'ann'];
+const ADMIN_ONLY = new Set(['parties', 'appr', 'edone', 'ann']);
+const pkey = (name) => String(name || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+const validId = (id) => typeof id === 'string' && /^[A-Za-z0-9_-]{1,160}$/.test(id);
+const photos = () => fileStore('vh-assets');
+const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+export async function vhState() {
+  const rows = await database().select().from(vhDocs);
+  const out = Object.fromEntries(COLLECTIONS.map((name) => [name, []]));
+  for (const row of rows) if (out[row.collection]) out[row.collection].push({ id: row.id, data: row.data });
+  return out;
+}
+
+function mayWrite(user, collection, id) {
+  if (user.admin) return true;
+  if (ADMIN_ONLY.has(collection)) return false;
+  const me = pkey(user.name);
+  if (!me) return false;
+  if (collection === 'pics') return id === me;
+  if (collection === 'reqs') return id.endsWith('__' + me);
+  if (collection === 'edits') return id.includes('__' + me + '__');
+  return false;
+}
+
+export async function vhWrite(user, body) {
+  const { collection, id, data, remove } = body;
+  requireCondition(COLLECTIONS.includes(collection) && validId(id), 400, 'Invalid document.');
+  if (remove === true) {
+    requireCondition(user.admin || (collection === 'pics' && mayWrite(user, collection, id)), 403, 'Only Toci and Jurye can do that.');
+    await database().delete(vhDocs).where(and(eq(vhDocs.collection, collection), eq(vhDocs.id, id)));
+    return;
+  }
+  requireCondition(mayWrite(user, collection, id), 403, collection === 'pics' ? 'You can only edit your own profile.' : 'Only Toci and Jurye can do that.');
+  requireCondition(data && typeof data === 'object' && !Array.isArray(data), 400, 'Invalid document.');
+  const value = { ...data };
+  if (collection === 'pics') value.u = user.id;
+  if (collection === 'reqs' || collection === 'edits') value.uid = user.id;
+  if (['appr', 'edone'].includes(collection)) value.by = user.id;
+  requireCondition(JSON.stringify(value).length <= 20_000, 413, 'That is too long.');
+  await database().insert(vhDocs).values({ collection, id, data: value, updated: Date.now() })
+    .onConflictDoUpdate({ target: [vhDocs.collection, vhDocs.id], set: { data: value, updated: Date.now() } });
+}
+
+export async function vhUpload(req, user) {
+  const type = (req.headers.get('content-type') || '').split(';')[0];
+  requireCondition(IMAGE_TYPES.has(type), 400, 'Choose a JPEG, PNG or WebP image.');
+  const bytes = await req.arrayBuffer();
+  requireCondition(bytes.byteLength > 0 && bytes.byteLength <= 2 * 1024 * 1024, 413, 'That photo is too large.');
+  const id = randomUUID();
+  await photos().set(id, bytes, { metadata: { type, owner: user.id } });
+  return id;
+}
+
+export async function vhDeleteAsset(user, id) {
+  requireCondition(typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id), 400, 'Invalid photo.');
+  const found = await photos().getWithMetadata(id);
+  if (!found?.value) return;
+  await found.value.cancel?.();
+  requireCondition(user.admin || found.metadata?.owner === user.id, 403, 'You can only remove your own photo.');
+  await photos().delete(id);
+}
+
+export async function vhPhoto(id) {
+  if (!/^[0-9a-f-]{36}$/.test(id || '')) throw new HttpError(404, 'Not found.');
+  const found = await photos().getWithMetadata(id);
+  if (!found?.value) throw new HttpError(404, 'Not found.');
+  return new Response(found.value, { headers: { 'content-type': found.metadata?.type || 'image/jpeg',
+    'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' } });
+}
+
+// For the common Home page: a designer's open themes and unread Design Hub notifications.
+export async function myDesign(scope, record) {
+  const user = access(record);
+  if (!user) return { designer: false };
+  const db = database();
+  const [rows, [unread]] = await Promise.all([
+    db.select({ record: assignments.record }).from(assignments).where(and(eq(assignments.scope, scope), eq(assignments.deleted, false))),
+    db.select({ total: count() }).from(notifications).where(and(eq(notifications.scope, scope), eq(notifications.userId, user.id), eq(notifications.seen, false))),
+  ]);
+  const open = rows.map(({ record: row }) => row).filter((row) => row.designerId === user.id && !['Completed'].includes(row.status))
+    .sort((a, b) => String(a.deadline || '9999').localeCompare(String(b.deadline || '9999'))).slice(0, 5)
+    .map((row) => ({ theme: row.theme, module: row.module, status: row.status, deadline: row.deadline || '', board: row.board, period: row.period }));
+  return { designer: true, open, unread: unread?.total || 0 };
+}
