@@ -5,8 +5,10 @@ import { activityChanges, activityDate, activityIcon, activityType } from './act
 const $ = (id) => document.getElementById(id);
 const detail = $('detail'), detailBody = $('detail-body'), viewer = $('viewer'), stage = $('stage'), fullImage = $('full-image');
 const awaitingSecond = 'Awaiting Second Approval';
-const statuses = ['Available', 'In Progress', 'Submitted', awaitingSecond, 'Revision Required', 'Partially Approved', 'Approved', 'Rejected'];
-const colors = ['#64748b', '#b77915', '#8055b2', '#5354a1', '#c04b50', '#168d9b', '#287d59', '#a82c39'];
+
+const statuses = ['Available', 'In Progress', 'Submitted', awaitingSecond, 'Revision Required', 'Partially Approved', 'Approved', 'Rejected', 'Completed'];
+const colors = ['#64748b', '#b77915', '#8055b2', '#5354a1', '#c04b50', '#168d9b', '#287d59', '#a82c39', '#20375c'];
+
 const formats = { DTOD: [['DTOD Image', 1024, 1024]], 'Shopping Guide': [['Banner', 960, 250], ['Square Image', 1024, 1024], ['Instagram Story', 1080, 1920]] };
 const months = Array.from({ length: 12 }, (_, index) => new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2020, index, 1))));
 const icons = {
@@ -35,7 +37,7 @@ const rowComment = (row) => active(row).map(latest).filter(Boolean).at(-1) || ''
 const firstAsset = (row) => active(row)[0]?.current;
 const avatar = (user) => user?.avatar ? `<img class="avatar" src="${text(user.avatar)}" alt="">` : '';
 
-let model, page = 'DTOD', search = '', statusFilter = 'All', sort = 'week', ascending = true, tableRows = [];
+let model, page = 'DTOD', search = '', statusFilter = 'Active', sort = 'week', ascending = true, tableRows = [];
 let modal = null, busy = false, refreshId = 0, activityId = 0, importPreview, zoom = 1, drag;
 let publicationRequest;
 let events = [], moreEvents = false;
@@ -130,7 +132,7 @@ function setupFilters(chosen = filters()) {
 function go(next, chosen) {
   if (next === 'Admin' && me().role !== 'Admin') return;
   if ($('year').options.length) savedFilters.set(page, filters());
-  page = next; search = ''; statusFilter = 'All'; sort = 'week'; ascending = true;
+  page = next; search = ''; statusFilter = 'Active'; sort = 'week'; ascending = true;
   setupFilters(chosen || savedFilters.get(page) || defaults());
   render();
 }
@@ -181,7 +183,7 @@ function render({ activity = true } = {}) {
   const focus = input && document.activeElement === input ? [input.selectionStart, input.selectionEnd] : null;
   $('content').innerHTML = `<section class="panel board-panel"><div class="toolbar board-toolbar" style="margin-top:0">
     <input id="table-search" aria-label="Search themes or designers" placeholder="Search themes or designers" value="${text(search)}">
-    <select id="table-status" aria-label="Status">${['All', ...statuses].map((item) => option(item, item === 'All' ? 'All statuses' : item, statusFilter)).join('')}</select>
+    <select id="table-status" aria-label="Status">${['Active', 'Completed', 'All', ...statuses.filter(item => item !== 'Completed')].map(item => option(item, item === 'Active' ? 'Active assignments' : item === 'All' ? 'All assignments' : item, statusFilter)).join('')}</select>
     <select id="mobile-sort" class="mobile-only" aria-label="Sort assignments">${sortableColumns.flatMap(([label, key]) => [option(`${key}:asc`, `${label} ↑`), option(`${key}:desc`, `${label} ↓`)]).join('')}</select><div class="spacer"></div>
     ${adminActions((me().owner ? button('Users &amp; Permissions', 'manage-users') : '') + (has('import') ? button('Import assignments', 'import') : '') + (has('create') ? button('+ Add theme', 'create', 'class="primary"') : ''))}
     </div><div class="scroll desktop-table" id="table"></div><div class="mobile-only board-cards" id="board-cards"></div></section>`;
@@ -204,7 +206,8 @@ function assignmentCard(row, index) {
 
 function renderTable() {
   const key = (row) => sort === 'comment' ? rowComment(row) : sort === 'photo' ? firstAsset(row)?.name : row[sort];
-  tableRows = selected().filter((row) => (statusFilter === 'All' || row.status === statusFilter) &&
+  tableRows = selected().filter((row) => (statusFilter === 'All' || (statusFilter === 'Active' ? row.status !== 'Completed' : row.status === statusFilter)) &&
+
     [row.theme, row.designerName].some((value) => value?.toLowerCase().includes(search.toLowerCase())))
     .sort((left, right) => String(key(left) ?? '').localeCompare(String(key(right) ?? ''), undefined, { numeric: true }) * (ascending ? 1 : -1));
   $('mobile-sort').value = `${sort}:${ascending ? 'asc' : 'desc'}`;
@@ -433,7 +436,7 @@ function renderUpcomingDeadlines(rows) {
   rows.forEach(row => {
     if (!row.deadline ||
         row.deadline < today ||
-        row.status === 'Approved') return;
+        ['Approved', 'Completed'].includes(row.status)) return;
 
     const key = `${row.module}|${row.deadline}`;
 
@@ -481,17 +484,17 @@ function renderDashboard() {
   const pending = (items) => items.filter((row) => ['Submitted', awaitingSecond].includes(row.status) || row.pending).length;
   const bar = (value, total, color = '#426399') => `<div class="bar"><i style="background:${color};width:${total ? 100 * value / total : 0}%"></i></div>`;
   const { people, totals, contributors } = contributions(rows, model.period);
-  $('content').innerHTML = `     ${renderAnnouncements()} ${renderArchivedAnnouncements()}     <div class="cards dashboard-summary">${['Total Themes', 'Available', 'In Progress', 'Approved'].map((status, index) => button(`${status}<b>${index ? count(rows, status) : rows.length}</b>`, 'dashboard-filter',
+  $('content').innerHTML = `     ${renderAnnouncements()} ${renderArchivedAnnouncements()}     <div class="cards dashboard-summary">${['Total Themes', 'Available', 'In Progress', 'Approved', 'Completed'].map((status, index) => button(`${status}<b>${index ? count(rows, status) : rows.length}</b>`, 'dashboard-filter',
     `class="card" style="--c:${colors[statuses.indexOf(status)] || '#20375c'}" data-value="${index ? status : 'All'}"`)).join('')}</div>
     ${renderUpcomingDeadlines(rows)}  <details class="dashboard-details">   <summary>Detailed Statistics & Team Contributions</summary>   <div class="dashboard-details-content">  <div class="split"><section class="panel"><h2>Assignment status breakdown</h2>${statuses.map((status, index) => `<p>${status} · ${count(rows, status)}</p>${bar(count(rows, status), rows.length, colors[index])}`).join('')}</section>
-    <section class="panel"><h2>Current month by activity</h2>${['DTOD', 'Shopping Guide'].map((module) => { const items = rows.filter((row) => row.module === module); return `<p>${module} · ${count(items, 'Approved')} approved / ${items.length} themes · ${pending(items)} pending review</p>${bar(count(items, 'Approved'), items.length)}`; }).join('')}
+    <section class="panel"><h2>Current month by activity</h2>${['DTOD', 'Shopping Guide'].map((module) => { const items = rows.filter((row) => row.module === module); return `<p>${module} · ${count(items, 'Approved') + count(items, 'Completed')} finalised / ${items.length} themes · ${pending(items)} pending review</p>${bar(count(items, 'Approved') + count(items, 'Completed'), items.length)}`; }).join('')}
     </section></div>
     <section class="panel"><h2>Team Contributions</h2><p class="muted">Celebrating our creative progress together.</p>
     <div class="cards contribution-cards">${[['Designs Approved', totals.approved], ['Works in Progress', totals.creating], ['Contributors', contributors]]
       .map(([label, total]) => `<div class="card" style="--c:#20375c">${label}<b>${total}</b></div>`).join('')}</div>
     <div class="scroll desktop-table"><table><thead><tr><th>Designer / Storyteller</th>${contributionColumns.map(([, label]) => `<th>${label}</th>`).join('')}</tr></thead>
     <tbody>${people.map(({ name, counts }) => `<tr><td><b>${text(name)}</b></td>${contributionColumns.map(([key]) => `<td>${counts[key] || 0}</td>`).join('')}</tr>`).join('') ||
-      '<tr><td colspan="6">No contributions this month yet.</td></tr>'}</tbody></table></div>
+      '<tr><td colspan="7">No contributions this month yet.</td></tr>'}</tbody></table></div>
     <div class="mobile-only team-cards">${people.map(({ name, counts }) => `<article><h3>${text(name)}</h3><dl>${contributionColumns.map(([key, label]) =>
       `<div><dt>${label}</dt><dd>${counts[key] || 0}</dd></div>`).join('')}</dl></article>`).join('') || '<p>No contributions this month yet.</p>'}</div></section>     </div>     </details>`;
 }
@@ -556,7 +559,7 @@ function renderAdmin() {
   const rows = coordinating ? model.rows.filter((row) => row.period === model.period) : [];
   const coordination = coordinating ? `<h3>Administrative coordination · ${text(periodName(model.period))}</h3><p>
     ${rows.filter((row) => row.status === 'Rejected').length} rejected · ${model.cancellations.reduce((sum, item) => sum + item.total, 0)} cancellations ·
-    ${rows.filter((row) => row.status !== 'Approved' && row.deadline && row.deadline < isoToday()).length} overdue</p>` : '';
+    ${rows.filter((row) => !['Approved', 'Completed'].includes(row.status) && row.deadline && row.deadline < isoToday()).length} overdue</p>` : '';
   $('content').innerHTML = `<section class="panel"><h2>Administration</h2><div class="toolbar">
     ${adminActions((has('create') ? button('+ Add theme', 'create', 'class="primary"') : '') + (has('import') ? button('Import assignments', 'import') : '') +
       (has('manageUsers') ? button('Users &amp; Permissions', 'manage-users') : '') + (me().owner ? button('System settings', 'settings') : ''))}
@@ -685,9 +688,10 @@ function viewAssignment(id) {
   if (!row) { if (detail.open) detail.close(); return; }
   const assigned = row.designerId === me().id;
   const design = me().role !== 'Viewer';
-  const editable = design && assigned && row.status !== 'Approved';
+  const editable = design && assigned && !['Approved', 'Completed'].includes(row.status);
   const eligibleCancel = editable && ['In Progress', 'Revision Required'].includes(row.status) && !active(row).some((asset) => ['Approved', 'Submitted', awaitingSecond].includes(asset.status));
-  const review = !assigned && (me().role === 'Reviewer' || has('review'));
+  const review = row.status !== 'Completed' && !assigned && (me().role === 'Reviewer' || has('review'));
+
   const attrs = `data-id="${text(id)}"`;
   const fields = [['Week', row.week], ['Reporting Month', months[Number(row.period.slice(5)) - 1]], ['Reporting Year', row.period.slice(0, 4)],
     ['Deadline', row.deadline], ['Designer / Storyteller', row.designerName], ['Date Assigned', row.assigned]];
@@ -699,8 +703,16 @@ function viewAssignment(id) {
     <div class="assignment-actions">
       ${design && row.status === 'Available' && !row.designerName ? button('Claim assignment', 'claim', `${attrs} class="primary"`) : ''}
       ${eligibleCancel ? button('Cancel assignment', 'cancel', `${attrs} class="danger"`) : ''}${formLink(row)}
-      ${adminActions((has('edit') || has('deadline') ? button('Edit theme', 'edit-theme', attrs) : '') +
-        (has('assign') ? button('Assign / Reassign', 'assign-designer', attrs) : '') + (has('delete') ? button('Delete theme', 'delete-theme', `${attrs} class="danger"`) : ''))}
+      
+      ${adminActions(row.status === 'Completed'
+        ? (me().role === 'Admin' ? button('Reopen Assignment', 'reopen-assignment', attrs) : '')
+        : ((has('edit') || has('deadline') ? button('Edit theme', 'edit-theme', attrs) : '') +
+           (has('assign') ? button('Assign / Reassign', 'assign-designer', attrs) : '') +
+           (has('delete') ? button('Delete theme', 'delete-theme', `${attrs} class="danger"`) : '') +
+           (me().role === 'Admin' && (row.designerId || row.designerName)
+             ? button('Mark as Completed', 'complete-assignment', attrs)
+             : '')))}
+
     </div>${assignmentAssets(row, editable, review)}`);
 }
 
@@ -1038,6 +1050,32 @@ document.addEventListener('click', (event) => {
     case 'announcement-delete': return window.confirm('Permanently delete this announcement?') && run(() => perform({ action: 'deleteAnnouncement', id }), target);
     case 'dashboard-filter': go('All Themes', defaults()); statusFilter = value; return render();
     case 'sort': if (sort === value) ascending = !ascending; else { sort = value; ascending = true; } return renderTable();
+    case 'complete-assignment': {
+      if (!row || me().role !== 'Admin') return;
+    
+      const reason = window.prompt(
+        'Enter the completion remarks:',
+        'Assignment completed and published.'
+      );
+    
+      if (!reason?.trim()) return;
+    
+      return run(() => perform({
+        action: 'complete',
+        id,
+        reason: reason.trim()
+      }, reopen), target);
+    }
+    
+    case 'reopen-assignment':
+      return row && me().role === 'Admin' &&
+        window.confirm('Reopen this completed assignment?') &&
+        run(() => perform({
+          action: 'reopen',
+          id
+        }, reopen), target);
+
+      
     case 'view': return viewAssignment(id);
     case 'activity-details': return viewActivity(events[Number(value)]);
     case 'view-image': return openImage(row, value);
