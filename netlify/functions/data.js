@@ -15,7 +15,8 @@ const actions = new Set([
   'editAnnouncement',
   'pinAnnouncement',
   'archiveAnnouncement',
-  'deleteAnnouncement'
+  'deleteAnnouncement',
+  'complete', 'reopen'
 ]);
 
 export default async (req, context) => {
