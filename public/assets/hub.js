@@ -484,17 +484,17 @@ function renderDashboard() {
   const pending = (items) => items.filter((row) => ['Submitted', awaitingSecond].includes(row.status) || row.pending).length;
   const bar = (value, total, color = '#426399') => `<div class="bar"><i style="background:${color};width:${total ? 100 * value / total : 0}%"></i></div>`;
   const { people, totals, contributors } = contributions(rows, model.period);
-  $('content').innerHTML = `     ${renderAnnouncements()} ${renderArchivedAnnouncements()}     <div class="cards dashboard-summary">${['Total Themes', 'Available', 'In Progress', 'Approved'].map((status, index) => button(`${status}<b>${index ? count(rows, status) : rows.length}</b>`, 'dashboard-filter',
+  $('content').innerHTML = `     ${renderAnnouncements()} ${renderArchivedAnnouncements()}     <div class="cards dashboard-summary">${['Total Themes', 'Available', 'In Progress', 'Approved', 'Completed'].map((status, index) => button(`${status}<b>${index ? count(rows, status) : rows.length}</b>`, 'dashboard-filter',
     `class="card" style="--c:${colors[statuses.indexOf(status)] || '#20375c'}" data-value="${index ? status : 'All'}"`)).join('')}</div>
     ${renderUpcomingDeadlines(rows)}  <details class="dashboard-details">   <summary>Detailed Statistics & Team Contributions</summary>   <div class="dashboard-details-content">  <div class="split"><section class="panel"><h2>Assignment status breakdown</h2>${statuses.map((status, index) => `<p>${status} · ${count(rows, status)}</p>${bar(count(rows, status), rows.length, colors[index])}`).join('')}</section>
-    <section class="panel"><h2>Current month by activity</h2>${['DTOD', 'Shopping Guide'].map((module) => { const items = rows.filter((row) => row.module === module); return `<p>${module} · ${count(items, 'Approved')} approved / ${items.length} themes · ${pending(items)} pending review</p>${bar(count(items, 'Approved'), items.length)}`; }).join('')}
+    <section class="panel"><h2>Current month by activity</h2>${['DTOD', 'Shopping Guide'].map((module) => { const items = rows.filter((row) => row.module === module); return `<p>${module} · ${count(items, 'Approved') + count(items, 'Completed')} finalised / ${items.length} themes · ${pending(items)} pending review</p>${bar(count(items, 'Approved') + count(items, 'Completed'), items.length)}`; }).join('')}
     </section></div>
     <section class="panel"><h2>Team Contributions</h2><p class="muted">Celebrating our creative progress together.</p>
     <div class="cards contribution-cards">${[['Designs Approved', totals.approved], ['Works in Progress', totals.creating], ['Contributors', contributors]]
       .map(([label, total]) => `<div class="card" style="--c:#20375c">${label}<b>${total}</b></div>`).join('')}</div>
     <div class="scroll desktop-table"><table><thead><tr><th>Designer / Storyteller</th>${contributionColumns.map(([, label]) => `<th>${label}</th>`).join('')}</tr></thead>
     <tbody>${people.map(({ name, counts }) => `<tr><td><b>${text(name)}</b></td>${contributionColumns.map(([key]) => `<td>${counts[key] || 0}</td>`).join('')}</tr>`).join('') ||
-      '<tr><td colspan="6">No contributions this month yet.</td></tr>'}</tbody></table></div>
+      '<tr><td colspan="7">No contributions this month yet.</td></tr>'}</tbody></table></div>
     <div class="mobile-only team-cards">${people.map(({ name, counts }) => `<article><h3>${text(name)}</h3><dl>${contributionColumns.map(([key, label]) =>
       `<div><dt>${label}</dt><dd>${counts[key] || 0}</dd></div>`).join('')}</dl></article>`).join('') || '<p>No contributions this month yet.</p>'}</div></section>     </div>     </details>`;
 }
