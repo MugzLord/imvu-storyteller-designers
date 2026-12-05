@@ -5,7 +5,18 @@ export const permissions = {
 
 export const MEMBER_ROLES = ['Designer', 'Reviewer', 'Viewer'];
 export const AWAITING_SECOND = 'Awaiting Second Approval';
-export const STATUS = ['Available', 'In Progress', 'Submitted', AWAITING_SECOND, 'Revision Required', 'Partially Approved', 'Approved', 'Rejected'];
+export const STATUS = [
+  'Available',
+  'In Progress',
+  'Submitted',
+  AWAITING_SECOND,
+  'Revision Required',
+  'Partially Approved',
+  'Approved',
+  'Rejected',
+  'Completed',
+];
+
 export const FORMATS = {
   DTOD: [['DTOD Image', 1024, 1024]],
   'Shopping Guide': [['Banner', 960, 250], ['Square Image', 1024, 1024], ['Instagram Story', 1080, 1920]],
@@ -71,23 +82,65 @@ export function userAccessChange(actor, target, input) {
     applicationRole: legacy || admin ? target.applicationRole ?? null : input.role };
 }
 
-export const canReview = (user, row) => user.id !== row.designerId && (user.role === 'Reviewer' || can(user, 'review'));
-export const canUpload = (user, row) => user.role !== 'Viewer' && user.id === row.designerId && row.status !== 'Approved';
+
+export const canReview = (user, row) =>
+  row.status !== 'Completed' &&
+  user.id !== row.designerId &&
+  (user.role === 'Reviewer' || can(user, 'review'));
+
+export const canUpload = (user, row) =>
+  user.role !== 'Viewer' &&
+  user.id === row.designerId &&
+  !['Approved', 'Completed'].includes(row.status);
+
 export const canCancel = (user, row) => canUpload(user, row) &&
   ['In Progress', 'Revision Required'].includes(row.status) && !activeAssets(row).some((image) => ['Approved', 'Submitted', AWAITING_SECOND].includes(image.status));
 export const activeAssets = (row) => row.assets.filter((image) => image.current);
 export const firstApproval = (image) => image.reviews.findLast((review) => review.version === image.current?.id && review.requirement === 'second' && review.decision === 'Approved');
 
+
 export function statusFor(row) {
+  if (row.status === 'Completed') return 'Completed';
+
   if (!row.designerId) return 'Available';
+
   const assets = activeAssets(row);
+
   if (!assets.length) return 'In Progress';
-  if (assets.every((asset) => asset.status === 'Approved')) return 'Approved';
-  if (assets.some((asset) => asset.status === AWAITING_SECOND)) return AWAITING_SECOND;
-  if (assets.some((asset) => asset.status === 'Approved')) return 'Partially Approved';
-  if (assets.some((asset) => asset.status === 'Revision Required')) return 'Revision Required';
-  if (assets.some((asset) => asset.status === 'Rejected')) return 'Rejected';
-  if (assets.some((asset) => asset.status === 'Submitted')) return 'Submitted';
+
+  const requiredFormats = FORMATS[row.module] || [];
+
+  const allFormatsPresent = requiredFormats.every(
+    ([format]) => assets.some(
+      (asset) => asset.format === format
+    )
+  );
+
+  if (
+    allFormatsPresent &&
+    assets.every((asset) => asset.status === 'Approved')
+  ) return 'Approved';
+
+  if (
+    assets.some((asset) => asset.status === AWAITING_SECOND)
+  ) return AWAITING_SECOND;
+
+  if (
+    assets.some((asset) => asset.status === 'Approved')
+  ) return 'Partially Approved';
+
+  if (
+    assets.some((asset) => asset.status === 'Revision Required')
+  ) return 'Revision Required';
+
+  if (
+    assets.some((asset) => asset.status === 'Rejected')
+  ) return 'Rejected';
+
+  if (
+    assets.some((asset) => asset.status === 'Submitted')
+  ) return 'Submitted';
+
   return 'In Progress';
 }
 
