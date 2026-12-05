@@ -1,16 +1,16 @@
 {
-  "name": "dtod-tracker",
-  "version": "1.0.0",
+  "name": "imvu-volunteers-hub",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
   "dependencies": {
-    "@netlify/blobs": "^11.1.12",
-    "@netlify/database": "^2.0.4",
-    "drizzle-orm": "^1.0.0-beta.22",
-    "sharp": "^0.35.6",
-    "web-push": "^4.0.0"
+    "drizzle-orm": "1.0.0-beta.22"
   },
   "devDependencies": {
-    "drizzle-kit": "^1.0.0-beta.22"
+    "wrangler": "^4.171.0"
   }
 }
