@@ -1158,8 +1158,8 @@ let polls = 0;
 const poll = () => {
   if (!model || busy || document.visibilityState !== 'visible') return;
   polls++;
-  refresh({ reminders: polls % 20 === 0 }).catch(report);
+  refresh({ reminders: polls % 5 === 0 }).catch(report);
 };
 refresh({ reminders: true }).catch((error) => showWelcome(error.status === 401 ? 'Sign in with your authorised Discord account.' : error.message));
-setInterval(poll, 15_000);
+setInterval(poll, 60_000);
 document.addEventListener('visibilitychange', poll);
