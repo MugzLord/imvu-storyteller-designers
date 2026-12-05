@@ -1,0 +1,3 @@
+# This branch runs on Cloudflare Pages, not Netlify. Tell Netlify to skip it so it never uses credits.
+[build]
+  ignore = "exit 0"

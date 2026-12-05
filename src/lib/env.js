@@ -20,7 +20,11 @@ const DEFAULTS = {
   ALLOWED_USERS: '',
   SITE_URL: 'https://imvu-volunteers-hub.pages.dev',
 };
+// Order: a Cloudflare variable, then settings copied from the old Netlify site during the move, then the defaults above.
 export const cfg = (name) => {
   const value = current.env?.[name];
-  return typeof value === 'string' && value !== '' ? value : DEFAULTS[name] ?? '';
+  if (typeof value === 'string' && value !== '') return value;
+  const imported = current.imported?.[name];
+  if (typeof imported === 'string' && imported !== '') return imported;
+  return DEFAULTS[name] ?? '';
 };

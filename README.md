@@ -1,9 +1,21 @@
-# IMVU Storytellers Designers Hub
+# IMVU Volunteers Hub
 
-A private platform for managing creative assignments, design submissions, reviews and team contributions.
+One site for VU volunteers, on the Cloudflare free plan:
 
-**Access requires an authorised Discord account.**
+- `/` – Volunteer Hub: Home, Calendar, Upcoming, Moderators, Storytellers, Requests.
+- `/design/` – Design Hub, for designers only (checked on the server).
 
-The hub accepts users with the authorised Storytellers Designers Discord role, as well as accounts listed in the server-side `ALLOWED_DISCORD_USER_IDS` environment variable. Set it in the Functions scope as a comma-separated list of Discord User IDs. Surrounding spaces and empty entries are ignored. Leaving the variable unset adds no access.
+Everyone logs in once with Discord. Data lives in Cloudflare D1 (`DB`) and files in Cloudflare KV (`FILES`).
 
-Allowlisted accounts still sign in with Discord, but do not need to belong to the server. The allowlist does not grant administrative privileges or change existing application roles and permissions. Existing owner, delegated administrator, reviewer, and viewer access rules remain in place. Removing an ID blocks access on the next protected request after the configuration is deployed, unless the account still qualifies through an existing access rule.
+## Layout
+- `public/` – the pages (Cloudflare Pages serves these).
+- `functions/` – the server routes (`/api/*`, `/_blob/*`), which call into `src/`.
+- `src/lib/` – login, permissions, Design Hub workflow, Volunteer Hub data, push alerts.
+- `migrations/` – the database tables (created automatically on first use).
+
+## Settings
+Non-secret settings have defaults in `src/lib/env.js`; any can be overridden with a Cloudflare variable.
+The only secret is `DISCORD_CLIENT_SECRET`. Reminders run hourly via `/api/cron` (or when someone uses the site).
+
+## Local test
+`npx wrangler pages dev public` with a `.dev.vars` file containing `SESSION_SECRET=…` and `SITE_URL=http://localhost:8788`.
