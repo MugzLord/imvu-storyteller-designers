@@ -61,7 +61,7 @@ export async function vhUpload(req, user) {
 }
 
 export async function vhDeleteAsset(user, id) {
-  requireCondition(typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id), 400, 'Invalid photo.');
+  requireCondition(typeof id === 'string' && /^[0-9a-f-]{32,36}$/.test(id), 400, 'Invalid photo.');
   const found = await photos().getWithMetadata(id);
   if (!found?.value) return;
   await found.value.cancel?.();
@@ -70,7 +70,7 @@ export async function vhDeleteAsset(user, id) {
 }
 
 export async function vhPhoto(id) {
-  if (!/^[0-9a-f-]{36}$/.test(id || '')) throw new HttpError(404, 'Not found.');
+  if (!/^[0-9a-f-]{32,36}$/.test(id || '')) throw new HttpError(404, 'Not found.');
   const found = await photos().getWithMetadata(id);
   if (!found?.value) throw new HttpError(404, 'Not found.');
   return new Response(found.value, { headers: { 'content-type': found.metadata?.type || 'image/jpeg',

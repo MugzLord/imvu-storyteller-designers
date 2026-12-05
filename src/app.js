@@ -9,6 +9,7 @@ import { login } from './handlers/login.js';
 import { callback } from './handlers/callback.js';
 import { logout } from './handlers/logout.js';
 import { hourlyTasks } from './handlers/reminders.js';
+import { moveStep } from './lib/move.js';
 
 let secret;
 // The cookie-signing secret is created once and kept in KV, so nobody has to make one by hand.
@@ -76,6 +77,12 @@ async function route(req, env, ctx) {
       requireCondition(body && typeof body === 'object', 400, 'Invalid request.');
       if (path === '/api/vh/asset-delete') { await vhDeleteAsset(user, body.id); return json({ ok: true }); }
       if (path === '/api/vh/doc') { await vhWrite(user, body); return json({ ok: true }); }
+      if (path === '/api/vh/move') {
+        requireCondition(user.owner, 403, 'Only the owner can move the data.');
+        const result = await moveStep(body);
+        imported = null;
+        return json(result);
+      }
     }
     return json({ error: 'Not found.' }, 404);
   } catch (error) {
@@ -85,9 +92,18 @@ async function route(req, env, ctx) {
   }
 }
 
+let imported = null, importedAt = 0;
+// Settings copied from the old Netlify site (who is a designer, reviewer, admin…), kept in KV.
+async function importedConfig(env) {
+  if (imported && Date.now() - importedAt < 5 * 60_000) return imported;
+  imported = (await env.FILES.get('config/imported', { type: 'json' })) || {};
+  importedAt = Date.now();
+  return imported;
+}
+
 export async function handle(req, env, ctx = {}) {
   requireSetup(env);
-  setRuntime({ env, secret: await sessionSecret(env) });
+  setRuntime({ env, secret: await sessionSecret(env), imported: await importedConfig(env) });
   await migrate();
   return route(req, env, ctx);
 }

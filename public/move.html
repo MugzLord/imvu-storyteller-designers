@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Move the Design Hub data · IMVU Volunteers Hub</title>
+<style>
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#faf7fc;color:#241b30}
+main{max-width:560px;margin:48px auto;padding:0 20px}
+h1{font-size:24px}
+textarea{width:100%;box-sizing:border-box;height:70px;font:15px ui-monospace,monospace;padding:10px;border:1px solid #e6dff0;border-radius:10px}
+button{margin-top:12px;background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:12px 20px;font:inherit;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5}
+#log{margin-top:20px;white-space:pre-wrap;font-size:14px;color:#6e6480}
+.done{color:#0f766e;font-weight:600}
+.err{color:#c2410c;font-weight:600}
+</style>
+<script src="/move.js" defer></script>
+</head>
+<body>
+<main>
+<h1>Move the Design Hub data</h1>
+<p>Paste the move code from the old Design Hub, then tap <b>Start</b>. Keep this page open until it says done.</p>
+<label for="code">Move code</label>
+<textarea id="code" autocomplete="off" spellcheck="false"></textarea>
+<button id="go">Start</button>
+<div id="log" role="status"></div>
+</main>
+</body>
+</html>
