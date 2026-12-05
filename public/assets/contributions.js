@@ -1,11 +1,15 @@
 
+
 export const contributionColumns = [
   ['taken', 'Total Assignments'],
   ['creating', 'Creating'],
   ['review', 'In Review'],
   ['refining', 'Refining'],
   ['approved', 'Approved'],
+  ['completed', 'Completed'],
 ];
+
+
 
 const columnFor = {
   Assigned: 'taken',
@@ -14,7 +18,9 @@ const columnFor = {
   'Awaiting Second Approval': 'review',
   'Revision Required': 'refining',
   Approved: 'approved',
+  Completed: 'completed',
 };
+
 
 function contributionFor(row) {
   if (row.status !== 'Partially Approved') {
@@ -61,8 +67,7 @@ export function contributions(rows, period, designerId) {
 
     const column = contributionFor(row);
 
-    if (!column) continue;
-
+ 
     seen.add(row.id);
 
     const identity =
@@ -82,7 +87,7 @@ export function contributions(rows, period, designerId) {
     entry.counts.taken += 1;
     totals.taken += 1;
 
-    if (column !== 'taken') {
+    if (column && column !== 'taken') {
       entry.counts[column] += 1;
       totals[column] += 1;
     }
