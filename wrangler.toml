@@ -6,8 +6,8 @@ compatibility_flags = ["nodejs_compat"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "imvu-volunteers-hub"
-database_id = "00000000-0000-0000-0000-000000000000" # replaced with the real ID during setup
+database_name = "vu-hub"
+database_id = "f5b4964c-fe5e-446b-ab6b-0681d75b7599"
 
 [[kv_namespaces]]
 binding = "FILES"
