@@ -27,7 +27,11 @@ export async function callback(req) {
   try {
     token = sign(await createSession(siteScope(req), await exchangeCode(code, url.origin)));
   } catch (error) {
-    return page(error instanceof HttpError ? error.message : 'Sign-in is temporarily unavailable. Please try again.');
+    if (error instanceof HttpError) return page(error.message);
+    console.error('Sign-in failed', error?.stack || error);
+    // Short technical reason (no secrets) so problems can be fixed quickly.
+    const where = String(error?.stack || '').split('\n').slice(1, 3).map((line) => line.trim().replace(/^at /, '').replace(/\(.*\/(src\/[^)]+)\)/, '$1')).join(' ← ');
+    return page(`Sign-in is temporarily unavailable. Please try again. [${String(error?.name || 'Error')}: ${String(error?.message || error).slice(0, 160)} @ ${where.slice(0, 200)}]`);
   }
   const next = safeNext(decodeURIComponent(cookies.hub_next || '%2F'));
   const headers = new Headers({ location: next, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' });
