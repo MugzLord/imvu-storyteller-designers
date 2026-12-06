@@ -28,3 +28,4 @@ hr{border:0;border-top:1px solid var(--bd);margin:28px 0 18px}
 .tm-go{display:inline-block;background:#7c3aed;color:#fff;border:0;border-radius:99px;padding:9px 20px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
 .tm-go:hover{background:#6d28d9}
 .tm-st{font-size:13px;color:var(--mu);min-height:1em}
+.tagline{text-align:center;font-size:11.5px;color:var(--mu);opacity:.75;margin:10px 0 0}
