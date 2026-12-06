@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/d1';
 import * as schema from '../schema.js';
 import { runtime } from './env.js';
-import MIGRATION from '../../migrations/0001_init.sql';
+import MIGRATION from '../migration.js';
 
 let client, clientFor, migrated;
 

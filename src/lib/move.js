@@ -3,7 +3,7 @@ import { activity, announcements, assignments, database, notifications, settings
 import { fileStore } from './files.js';
 import { runtime } from './env.js';
 import { requireCondition } from './policy.js';
-import SEED from '../vh-seed.json';
+import SEED from '../vh-seed.js';
 
 // One-time copy of the Design Hub data from the old Netlify site. The owner runs it from /move.html.
 // Each step is small so it stays inside Cloudflare's free limits.
