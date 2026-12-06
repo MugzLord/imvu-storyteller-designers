@@ -19,3 +19,9 @@ The only secret is `DISCORD_CLIENT_SECRET`. Reminders run hourly via `/api/cron`
 
 ## Local test
 `npx wrangler pages dev public` with a `.dev.vars` file containing `SESSION_SECRET=…` and `SITE_URL=http://localhost:8788`.
+
+## Cloudflare Pages setup (done once)
+- Project `imvu-volunteers-hub`, production branch `cloudflare`, build output `public`, no build command.
+- Database (D1) `vu-hub` and file storage (KV) `vu-hub-files` are bound in `wrangler.toml`.
+- Secret `DISCORD_CLIENT_SECRET` is set in the Cloudflare dashboard.
+- Discord redirect: `https://imvu-volunteers-hub.pages.dev/api/callback`.
