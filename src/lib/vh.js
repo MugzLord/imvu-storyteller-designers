@@ -20,7 +20,10 @@ export async function vhState(user) {
   const out = Object.fromEntries(COLLECTIONS.map((name) => [name, []]));
   for (const row of rows) {
     if (!out[row.collection]) continue;
-    if (row.collection === 'msgs' && !user?.admin && row.data?.uid !== user?.id) continue;
+    if (row.collection === 'msgs' && row.data?.uid !== user?.id) {
+      // Messages to the Hub administrator are for the owner only; messages to Toci or Jurye are for the admins.
+      if (row.data?.to === 'admin' ? !user?.owner : !user?.admin) continue;
+    }
     out[row.collection].push({ id: row.id, data: row.data });
   }
   return out;
