@@ -11,4 +11,4 @@ database_id = "f5b4964c-fe5e-446b-ab6b-0681d75b7599"
 
 [[kv_namespaces]]
 binding = "FILES"
-id = "00000000000000000000000000000000" # replaced with the real ID during setup
+id = "fba8055bbcf440028e187cb067b56767"
