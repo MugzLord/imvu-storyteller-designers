@@ -1,6 +1,6 @@
 import { cfg } from './env.js';
 import { randomUUID } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq } from '../vendor/drizzle.js';
 import { decryptGrant, encryptGrant, getUser, SESSION_HOURS } from './auth.js';
 import { database, sessions, users } from './db.js';
 import { access, HttpError, isAllowlisted, requireCondition, volunteer } from './policy.js';

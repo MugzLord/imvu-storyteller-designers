@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { and, desc, eq, gte, inArray } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray } from '../vendor/drizzle.js';
 import { sendNotification, vapidKeys } from './webpush.js';
 import { cfg } from './env.js';
 import { assignments, database, notifications, subscriptions, users } from './db.js';

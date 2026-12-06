@@ -1,4 +1,4 @@
-import { index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, primaryKey, sqliteTable, text } from './vendor/drizzle.js';
 
 // SQLite (Cloudflare D1) version of the Design Hub schema. Same tables and columns as the Netlify Postgres version.
 const now = () => new Date().toISOString();

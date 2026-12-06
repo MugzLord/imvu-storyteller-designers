@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { and, count, desc, eq, lt, ne, sql } from 'drizzle-orm';
+import { and, count, desc, eq, lt, ne, sql } from '../vendor/drizzle.js';
 import { activity, announcements, assignments, database, notifications, settings, users } from './db.js';
 import { resolveUser } from './discord.js';
 import { access, AWAITING_SECOND, can, DEFAULT_BOARDS, discordDefaultRole, displayName, isAllowlisted, officialForm, ownerId, permissions, preferredNameValue, requireCondition, userAccessChange, validDate } from './policy.js';

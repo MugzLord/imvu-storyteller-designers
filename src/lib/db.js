@@ -1,4 +1,4 @@
-import { drizzle } from 'drizzle-orm/d1';
+import { drizzle } from '../vendor/drizzle.js';
 import * as schema from '../schema.js';
 import { runtime } from './env.js';
 import MIGRATION from '../migration.js';

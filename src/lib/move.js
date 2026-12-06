@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from '../vendor/drizzle.js';
 import { activity, announcements, assignments, database, notifications, settings, users, vhDocs } from './db.js';
 import { fileStore } from './files.js';
 import { runtime } from './env.js';

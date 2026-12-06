@@ -1,5 +1,5 @@
 
-import { and, eq, lt, sql } from 'drizzle-orm';
+import { and, eq, lt, sql } from '../vendor/drizzle.js';
 import { randomUUID } from 'node:crypto';
 import {
   database,

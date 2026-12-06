@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "vendor": "esbuild tools/drizzle-entry.js --bundle --format=esm --platform=neutral --minify --outfile=src/vendor/drizzle.js"
   },
   "dependencies": {
     "drizzle-orm": "1.0.0-beta.22"

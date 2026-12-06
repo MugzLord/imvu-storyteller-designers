@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { and, count, eq } from 'drizzle-orm';
+import { and, count, eq } from '../vendor/drizzle.js';
 import { assignments, database, notifications, vhDocs } from './db.js';
 import { fileStore } from './files.js';
 import { access, HttpError, requireCondition } from './policy.js';
