@@ -10,3 +10,9 @@ a{color:var(--ac)}
 .back:hover{border-color:var(--ac);transform:translateY(-1px)}
 @media (max-width:1000px){.back{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px))}body{padding-bottom:64px}}
 @media (max-width:600px){main{margin:0;border-radius:0;border:0}}
+.h1s{display:block;font-size:16px;font-weight:600;margin-top:4px}
+.lead{font-size:17px;color:var(--tx)}
+.quip{font-style:italic;color:var(--ac);opacity:.85;margin:0 0 10px}
+li b{color:var(--tx)}
+hr{border:0;border-top:1px solid var(--bd);margin:28px 0 18px}
+.outro{text-align:center;color:var(--tx);margin-top:22px}
