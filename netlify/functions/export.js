@@ -11,7 +11,9 @@ const KEYS = { settings: [settings.scope], users: [users.scope, users.id], assig
   activity: [activity.id], notifications: [notifications.id], announcements: [announcements.scope, announcements.id] };
 const day = (offset = 0) => new Date(Date.now() - offset * 86400e3).toISOString().slice(0, 10);
 const token = (d) => createHmac('sha256', process.env.SESSION_SECRET).update('hub/export/' + d).digest('base64url');
-const valid = (t) => typeof t === 'string' && (t === token(day()) || t === token(day(1)));
+// MOVE_CODE: a one-time code the owner sets in Netlify's environment variables (no old-site login needed).
+const moveCode = () => (process.env.MOVE_CODE || '').trim();
+const valid = (t) => typeof t === 'string' && ((moveCode().length >= 20 && t === moveCode()) || t === token(day()) || t === token(day(1)));
 
 export default async (req, context) => {
   const url = new URL(req.url);
