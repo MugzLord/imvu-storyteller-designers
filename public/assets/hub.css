@@ -404,3 +404,15 @@ button[data-action="announcement-delete"] {
     font-size: 13px;
   }
 }
+.mv-bar { background: #fde68a; color: #422006; font-size: 13px; text-align: center; padding: 7px 12px; }
+.mv-bar a { color: #6d28d9; font-weight: 700; }
+.mv-wrap { position: fixed; inset: 0; z-index: 9999; background: rgba(15, 25, 45, .55); display: grid; place-items: center; padding: 20px; }
+.mv-box { background: #fff; color: #20375c; border-radius: 16px; max-width: 400px; width: 100%; padding: 24px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+.mv-i { font-size: 36px; }
+.mv-box h2 { margin: 6px 0 12px; font-size: 21px; }
+.mv-box p { margin: 0 0 10px; color: #4b5b72; font-size: 14px; line-height: 1.5; }
+.mv-box p b { color: #20375c; }
+.mv-j { font-style: italic; }
+.mv-a { display: flex; gap: 10px; margin-top: 16px; }
+.mv-a > * { flex: 1; padding: 11px 12px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; border: 1px solid #d5dce8; background: #fff; color: #20375c; text-decoration: none; }
+.mv-a .mv-y { background: #7c3aed; border-color: #7c3aed; color: #fff; }
