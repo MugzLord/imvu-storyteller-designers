@@ -96,7 +96,7 @@ export async function createSession(scope, grant) {
   requireCondition(access(saved) || volunteer(saved), 403, 'Your Discord account does not have access to this hub.');
   const sid = randomUUID();
   const exp = Date.now() + SESSION_HOURS * 3600e3;
-  await database().insert(sessions).values({ id: sid, scope, userId: saved.id, grant: encryptGrant(checked.grant),
+  await database().insert(sessions).values({ id: sid, scope, userId: saved.id, grant: await encryptGrant(checked.grant),
     checked: new Date().toISOString(), expires: new Date(exp).toISOString() });
   return { id: saved.id, sid, exp };
 }
@@ -115,7 +115,7 @@ export async function session(req, scope) {
       const [locked] = await tx.select().from(sessions).where(key);
       if (!locked) return false;
       if (Date.now() - Date.parse(locked.checked) < RECHECK_MS) return true;
-      const checked = await discordProfile(decryptGrant(locked.grant));
+      const checked = await discordProfile(await decryptGrant(locked.grant));
       if (checked.profile?.id !== credentials.id || !eligibleProfile(checked.profile)) {
         if (!checked.profile || checked.profile.id === credentials.id) {
           await tx.update(users).set({ member: false }).where(userKey(scope, credentials.id));
@@ -124,7 +124,7 @@ export async function session(req, scope) {
         return false;
       }
       await upsertProfile(tx, scope, checked.profile);
-      await tx.update(sessions).set({ checked: new Date().toISOString(), grant: encryptGrant(checked.grant) }).where(key);
+      await tx.update(sessions).set({ checked: new Date().toISOString(), grant: await encryptGrant(checked.grant) }).where(key);
       return true;
     });
     requireCondition(valid, 403, 'Your Discord account does not have access to this hub.');

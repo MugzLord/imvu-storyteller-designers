@@ -1,5 +1,5 @@
 import { runtime } from "./env.js";
-import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const SESSION_HOURS = 24 * 30; // 30 days; Discord membership is still rechecked every 5 minutes.
 
@@ -41,18 +41,22 @@ export const getUser = (req) => verify(readCookies(req).dtod_session);
 
 export const derive = (purpose) => createHmac('sha256', secret()).update(purpose).digest();
 
-export function encryptGrant(grant) {
-  const nonce = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', derive('hub/oauth-grants'), nonce);
-  const data = Buffer.concat([cipher.update(Buffer.from(JSON.stringify(grant), 'utf8')), cipher.final()]);
-  return Buffer.concat([nonce, cipher.getAuthTag(), data]).toString('base64url');
+// AES-GCM with WebCrypto (works on every Cloudflare version). Stored as nonce(12) + tag(16) + data, same as before.
+const grantKey = () => crypto.subtle.importKey('raw', derive('hub/oauth-grants'), 'AES-GCM', false, ['encrypt', 'decrypt']);
+
+export async function encryptGrant(grant) {
+  const nonce = crypto.getRandomValues(new Uint8Array(12));
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, await grantKey(),
+    new TextEncoder().encode(JSON.stringify(grant))));
+  const data = sealed.subarray(0, sealed.length - 16), tag = sealed.subarray(sealed.length - 16);
+  return Buffer.concat([nonce, tag, data]).toString('base64url');
 }
 
-export function decryptGrant(value) {
-  const data = Buffer.from(value, 'base64url');
-  const cipher = createDecipheriv('aes-256-gcm', derive('hub/oauth-grants'), data.subarray(0, 12));
-  cipher.setAuthTag(data.subarray(12, 28));
-  return JSON.parse(Buffer.concat([cipher.update(data.subarray(28)), cipher.final()]));
+export async function decryptGrant(value) {
+  const raw = Buffer.from(value, 'base64url');
+  const nonce = raw.subarray(0, 12), tag = raw.subarray(12, 28), data = raw.subarray(28);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, await grantKey(), Buffer.concat([data, tag]));
+  return JSON.parse(new TextDecoder().decode(plain));
 }
 
 export const cookie = (name, value, maxAge) =>
