@@ -3,7 +3,7 @@
   function init() {
     var tabs = document.getElementById('nav'), w = document.querySelector('.w');
     if (!tabs || !w) return;
-    var Q = ['Where the gossip is fast and the mods are faster. 💬', 'The party before the party. 🪩', 'Pop in, say hi, stay for the chaos. 🎉', 'Your roles live here. Be nice to them. 🛡️', 'All the announcements, half the memes. 📣'];
+    var Q = ['The party before the party. 🪩', 'Pop in, say hi, stay for the chaos. 🎉', 'Your roles live here. Be nice to them. 🛡️', 'All the announcements, half the memes. 📣'];
     var side = document.createElement('aside');
     side.className = 'vh-side';
     side.setAttribute('aria-label', 'Volunteers Hub menu');
