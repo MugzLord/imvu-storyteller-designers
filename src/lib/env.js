@@ -22,7 +22,7 @@ const DEFAULTS = {
 };
 // Order: a Cloudflare variable, then settings copied from the old Netlify site during the move, then the defaults above.
 export const cfg = (name) => {
-  const value = current.env?.[name];
+  const value = typeof current.env?.[name] === 'string' ? current.env[name].trim() : current.env?.[name];
   if (typeof value === 'string' && value !== '') return value;
   const imported = current.imported?.[name];
   if (typeof imported === 'string' && imported !== '') return imported;
