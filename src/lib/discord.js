@@ -4,6 +4,7 @@ import { and, eq } from '../vendor/drizzle.js';
 import { decryptGrant, encryptGrant, getUser, SESSION_HOURS } from './auth.js';
 import { database, sessions, users } from './db.js';
 import { access, HttpError, isAllowlisted, requireCondition, volunteer } from './policy.js';
+import { ensureMember, logEvent, withMember } from './vhlog.js';
 
 const RECHECK_MS = 5 * 60_000;
 
@@ -98,6 +99,10 @@ export async function createSession(scope, grant) {
   const exp = Date.now() + SESSION_HOURS * 3600e3;
   await database().insert(sessions).values({ id: sid, scope, userId: saved.id, grant: await encryptGrant(checked.grant),
     checked: new Date().toISOString(), expires: new Date(exp).toISOString() });
+  const vol = volunteer(saved);
+  if (vol) await ensureMember(vol);
+  const who = await withMember(vol).catch(() => null);
+  await logEvent({ id: saved.id, name: who?.name || saved.discordDisplayName || saved.name }, 'login');
   return { id: saved.id, sid, exp };
 }
 
@@ -146,7 +151,7 @@ export async function signedIn(req, scope) {
 export async function volunteerIn(req, scope) {
   const user = volunteer(await session(req, scope));
   requireCondition(user, 403, 'Your Discord account does not have access to this hub.');
-  return user;
+  return withMember(user);
 }
 
 export async function resolveUser(db, scope, id) {

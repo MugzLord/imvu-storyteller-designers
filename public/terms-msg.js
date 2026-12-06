@@ -40,6 +40,9 @@
       });
     });
   }
-  function init() { var a = document.getElementById('adm'); if (a) a.addEventListener('click', open); }
+  function init() {
+    var a = document.getElementById('adm'); if (a) a.addEventListener('click', open);
+    fetch('/api/vh/seen', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ page: 'terms' }) }).catch(function () {});
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

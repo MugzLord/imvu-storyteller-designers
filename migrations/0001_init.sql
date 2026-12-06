@@ -14,3 +14,5 @@ CREATE INDEX IF NOT EXISTS hub_subscriptions_scope_user ON hub_subscriptions (sc
 CREATE TABLE IF NOT EXISTS hub_announcements (scope TEXT NOT NULL, id TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'General', author_id TEXT NOT NULL, author_name TEXT NOT NULL, pinned INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (scope, id));
 CREATE INDEX IF NOT EXISTS hub_announcements_scope_at ON hub_announcements (scope, created_at);
 CREATE TABLE IF NOT EXISTS vh_docs (collection TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (collection, id));
+CREATE TABLE IF NOT EXISTS vh_log (id TEXT PRIMARY KEY NOT NULL, at INTEGER NOT NULL, user_id TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, page TEXT NOT NULL DEFAULT '');
+CREATE INDEX IF NOT EXISTS vh_log_at ON vh_log (at);

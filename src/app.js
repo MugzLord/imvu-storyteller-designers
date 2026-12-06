@@ -4,6 +4,7 @@ import { setRuntime } from './lib/env.js';
 import { session, siteScope, volunteerIn } from './lib/discord.js';
 import { HttpError, requireCondition, volunteer } from './lib/policy.js';
 import { myDesign, vhDeleteAsset, vhPhoto, vhState, vhUpload, vhWrite } from './lib/vh.js';
+import { activity, claimName, logPageView, withMember } from './lib/vhlog.js';
 import { designData } from './handlers/data.js';
 import { login } from './handlers/login.js';
 import { callback } from './handlers/callback.js';
@@ -57,12 +58,15 @@ async function route(req, env, ctx) {
       const record = await session(req, scope);
       const user = volunteer(record);
       requireCondition(user, 403, 'Your Discord account does not have access to this hub.');
-      return json(user);
+      return json(await withMember(user));
     }
     if (path === '/api/my-design') return json(await myDesign(scope, await session(req, scope)));
     if (path.startsWith('/_blob/')) {
       await volunteerIn(req, scope);
       return await vhPhoto(path.slice('/_blob/'.length));
+    }
+    if (path === '/api/vh/activity') {
+      return json(await activity(await volunteerIn(req, scope), url.searchParams.get('days')));
     }
     if (path === '/api/vh/state') {
       return json(await vhState(await volunteerIn(req, scope)));
@@ -76,6 +80,8 @@ async function route(req, env, ctx) {
       requireCondition(body && typeof body === 'object', 400, 'Invalid request.');
       if (path === '/api/vh/asset-delete') { await vhDeleteAsset(user, body.id); return json({ ok: true }); }
       if (path === '/api/vh/doc') { await vhWrite(user, body); return json({ ok: true }); }
+      if (path === '/api/vh/seen') { await logPageView(user, body.page); return json({ ok: true }); }
+      if (path === '/api/vh/claim') { return json(await claimName(user, body)); }
       if (path === '/api/vh/move') {
         requireCondition(user.owner, 403, 'Only the owner can move the data.');
         const result = await moveStep(body);

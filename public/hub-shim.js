@@ -73,5 +73,12 @@
     }),
   };
   window.claude = { use: (name) => (services[name] ? services[name]() : Promise.resolve(null)) };
+  // Page views for the owner's activity log; the same page is counted at most once every 5 minutes per tab.
+  HUB.seen = (page) => {
+    if (!HUB.me || !/^[a-z0-9:_-]{1,40}$/.test(page || '')) return;
+    const key = 'vh_seen_' + page;
+    try { if (Date.now() - Number(sessionStorage.getItem(key) || 0) < 300_000) return; sessionStorage.setItem(key, String(Date.now())); } catch (_) {}
+    post('/api/vh/seen', { page }).catch(() => {});
+  };
   HUB.logout = () => fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).finally(() => location.replace('/'));
 })();

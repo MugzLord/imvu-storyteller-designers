@@ -6,9 +6,9 @@ import { access, HttpError, requireCondition } from './policy.js';
 
 // Volunteer Hub data: the same collections the claude.ai version used, now stored in Cloudflare D1.
 // Everyone who can log in can read them. Who can write is checked here, on the server.
-const COLLECTIONS = ['pics', 'parties', 'appr', 'reqs', 'edits', 'edone', 'ann', 'msgs'];
+const COLLECTIONS = ['pics', 'parties', 'appr', 'reqs', 'edits', 'edone', 'ann', 'msgs', 'members'];
 // Request history can only be removed by the owner. Messages to the coordinators are private to admins and their sender.
-const OWNER_REMOVE = new Set(['reqs', 'appr', 'edits', 'edone']);
+const OWNER_REMOVE = new Set(['reqs', 'appr', 'edits', 'edone', 'members']);
 const ADMIN_ONLY = new Set(['parties', 'appr', 'edone', 'ann']);
 const pkey = (name) => String(name || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
 const validId = (id) => typeof id === 'string' && /^[A-Za-z0-9_-]{1,160}$/.test(id);
@@ -30,6 +30,7 @@ export async function vhState(user) {
 }
 
 function mayWrite(user, collection, id) {
+  if (collection === 'members') return !!user.owner;
   if (user.admin) return true;
   if (ADMIN_ONLY.has(collection)) return false;
   const me = pkey(user.name);

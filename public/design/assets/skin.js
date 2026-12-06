@@ -27,5 +27,19 @@
     function mirror() { copy.innerHTML = tabs.innerHTML; copy.querySelectorAll('[aria-current]').forEach(function (n) { n.removeAttribute('aria-current'); }); }
     new MutationObserver(mirror).observe(tabs, { childList: true, subtree: true, attributes: true });
     mirror();
+    // Page views for the owner's activity log (at most once every 5 minutes per page).
+    function seen(page) {
+      var key = 'vh_seen_' + page;
+      try { if (Date.now() - Number(sessionStorage.getItem(key) || 0) < 300000) return; sessionStorage.setItem(key, String(Date.now())); } catch (e) {}
+      fetch('/api/vh/seen', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ page: page }) }).catch(function () {});
+    }
+    var watch = new MutationObserver(function () { if (!hub.hidden) { watch.disconnect(); seen('design'); } });
+    watch.observe(hub, { attributes: true, attributeFilter: ['hidden'] });
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('#navigation button, .dh-side-nav button');
+      if (!b) return;
+      var label = (b.textContent || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
+      if (label) seen('design:' + label);
+    });
   });
 })();
