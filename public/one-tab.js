@@ -15,7 +15,7 @@
     box.innerHTML = '<div style="max-width:380px;width:100%;background:#1b1640;color:#f1ecf8;border:1px solid rgba(167,139,250,.55);border-radius:18px;padding:26px;text-align:center;box-shadow:0 0 30px rgba(124,58,237,.45)">' +
       '<div style="font-size:38px">' + (first ? '👯' : '🚪') + '</div>' +
       '<h2 style="margin:6px 0 10px;font-size:20px">' + (first ? 'Already open in another tab' : 'Opened in another tab') + '</h2>' +
-      '<p style="margin:0 0 18px;color:#c9c1e6">' + (first ? 'The hub is already open in one of your tabs. One hub, one tab, no clones. 😉 Please switch to that tab.' : 'You opened the hub in a newer tab, so this one is taking a nap. 😴') + '</p>' +
+      '<p style="margin:0 0 18px;color:#c9c1e6">' + (first ? 'Easy, tiger. One hub at a time. 🐯 It\'s already open in another tab.' : 'You opened the hub in a newer tab, so this one is taking a nap. 😴') + '</p>' +
       '<div style="display:flex;gap:10px">' +
       (first ? '<button type="button" data-k="close" style="flex:1;padding:11px;border-radius:10px;border:1px solid rgba(167,139,250,.55);background:transparent;color:#f1ecf8;font:inherit;font-weight:600;cursor:pointer">Close this tab</button>' : '') +
       '<button type="button" data-k="here" style="flex:1;padding:11px;border-radius:10px;border:0;background:linear-gradient(135deg,#a855f7,#7c3aed);color:#fff;font:inherit;font-weight:600;cursor:pointer">Use this tab' + (first ? ' instead' : '') + '</button></div>' +
