@@ -111,3 +111,4 @@ body{min-height:100vh}
 .deadline-row{padding:8px 0}
 .archived-announcements{padding:10px 16px}
 .announcement-heading button{background:linear-gradient(135deg,#a855f7,#7c3aed)!important;color:#fff!important;border:1px solid #a78bfa!important;box-shadow:0 0 14px var(--dh-glow)}
+.dh-terms{margin:28px 0 0;text-align:center;font-size:12px;color:var(--dh-mu)}.dh-terms a{color:var(--dh-mu)}
