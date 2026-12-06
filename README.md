@@ -25,3 +25,8 @@ The only secret is `DISCORD_CLIENT_SECRET`. Reminders run hourly via `/api/cron`
 - Database (D1) `vu-hub` and file storage (KV) `vu-hub-files` are bound in `wrangler.toml`.
 - Secret `DISCORD_CLIENT_SECRET` is set in the Cloudflare dashboard.
 - Discord redirect: `https://imvu-volunteers-hub.pages.dev/api/callback`.
+
+## Database library
+
+`src/vendor/drizzle.js` is a ready-made copy of drizzle-orm, so Cloudflare needs no `npm install`.
+After changing which drizzle functions are used, update `tools/drizzle-entry.js` and run `npm run vendor`.
