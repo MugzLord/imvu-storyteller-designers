@@ -31,7 +31,9 @@ export async function exchangeCode(code, origin) {
     let reason = '';
     try { const body = await response.clone().json(); reason = body.error || body.message || ''; } catch { reason = ''; }
     console.error('Discord token exchange failed', response.status, reason);
-    throw new HttpError(403, `Discord login failed (${response.status}${reason ? ' ' + String(reason).slice(0, 60) : ''}). Please try again.`);
+    // Only the app ID ending and the secret's length are shown (never the secret), to spot a wrong paste.
+    const hint = response.status === 401 ? ` · app …${cfg('DISCORD_CLIENT_ID').slice(-4)} · secret ${cfg('DISCORD_CLIENT_SECRET').length} chars` : '';
+    throw new HttpError(403, `Discord login failed (${response.status}${reason ? ' ' + String(reason).slice(0, 60) : ''}${hint}). Please try again.`);
   }
   return readGrant(response);
 }
