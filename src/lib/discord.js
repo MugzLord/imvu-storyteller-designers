@@ -26,7 +26,13 @@ const readGrant = async (response) => {
 
 export async function exchangeCode(code, origin) {
   const response = await tokenRequest({ grant_type: 'authorization_code', code, redirect_uri: origin + '/api/callback' });
-  requireCondition(response.ok, 403, 'Discord login failed. Please try again.');
+  if (!response.ok) {
+    // Show Discord's short reason (for example invalid_client or a rate limit) so problems are easy to spot.
+    let reason = '';
+    try { const body = await response.clone().json(); reason = body.error || body.message || ''; } catch { reason = ''; }
+    console.error('Discord token exchange failed', response.status, reason);
+    throw new HttpError(403, `Discord login failed (${response.status}${reason ? ' ' + String(reason).slice(0, 60) : ''}). Please try again.`);
+  }
   return readGrant(response);
 }
 
