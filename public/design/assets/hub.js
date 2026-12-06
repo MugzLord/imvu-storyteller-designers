@@ -60,17 +60,35 @@ async function api(query = '', input, raw = false) {
   return data;
 }
 
+const DENIED_LINES = [
+  "The bouncer checked the list twice. You're not on it.",
+  'This door only opens for designers. It ignored your knock politely.',
+  'Access denied. The paintbrushes have unionised. 🖌️',
+  'Lovely of you to visit. Sadly, the velvet rope says no.',
+  "No designer role, no entry. Even with that outfit. 💅",
+];
+function showDenied() {
+  showWelcome('', false);
+  $('signin-panel').hidden = true;
+  $('denied').hidden = false;
+  $('denied-line').textContent = DENIED_LINES[Math.floor(Math.random() * DENIED_LINES.length)];
+}
+const isDenied = (error) => error?.status === 403 && /only for designers|does not have access/.test(error.message || '');
+
 function showWelcome(message, allowSignIn = true) {
   model = null;
   if (viewer.open) viewer.close();
   if (detail.open) detail.close();
   $('hub').hidden = true;
   $('welcome').hidden = false;
+  $('denied').hidden = true;
+  $('signin-panel').hidden = false;
   $('signin-status').textContent = message;
   $('signin-link').hidden = !allowSignIn;
 }
 
 function report(error) {
+  if (isDenied(error)) return showDenied();
   if (error.status === 401 || error.status === 403 && /Discord|member/.test(error.message)) return showWelcome(error.message);
   const target = detail.open ? $('detail-status') : $('connection');
   target.textContent = error.message;
@@ -1165,7 +1183,7 @@ const poll = () => {
   polls++;
   refresh({ reminders: polls % 5 === 0 }).catch(report);
 };
-refresh({ reminders: true }).catch((error) => showWelcome(error.status === 401 ? 'Sign in with your authorised Discord account.' : error.message));
+refresh({ reminders: true }).catch((error) => (isDenied(error) ? showDenied() : showWelcome(error.status === 401 ? 'Sign in with your authorised Discord account.' : error.message)));
 document.addEventListener('visibilitychange', poll);
 document.addEventListener('pointerdown', poll, { passive: true });
 document.addEventListener('keydown', poll);

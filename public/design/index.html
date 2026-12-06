@@ -16,8 +16,15 @@
   <script src="/site-footer.js" defer></script>
 </head>
 <body>
-  <main id="welcome" class="welcome">
-    <div class="signin panel">
+  <main id="welcome" class="welcome" hidden>
+    <div id="denied" class="signin panel denied" hidden>
+      <div class="dn-i" aria-hidden="true">🚫🎨</div>
+      <h1>Nice try, bestie.</h1>
+      <p id="denied-line" class="dn-j">The bouncer checked the list twice. You're not on it.</p>
+      <p class="muted">The Design Hub is only for members with the <b>Storytellers Designer</b> role. If you think that's a mistake, ask Toci or Jurye.</p>
+      <p><a class="primary link-button" href="/">← Back to the Volunteers Hub</a></p>
+    </div>
+    <div class="signin panel" id="signin-panel">
       <img src="/design/assets/hub-logo.png" width="96" height="96" alt="">
       <h1>VU Storytellers | Design Hub</h1>
       <p>Creative assignments &amp; review management</p>

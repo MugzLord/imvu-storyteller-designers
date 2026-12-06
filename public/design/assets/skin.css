@@ -117,3 +117,9 @@ body{min-height:100vh}
 #hub table tbody tr:hover td{background:color-mix(in srgb,#a855f7 20%,var(--dh-card))!important;box-shadow:inset 0 1px 0 #a855f7,inset 0 -1px 0 #a855f7}
 #hub table tbody tr:hover td:first-child{box-shadow:inset 1px 0 0 #a855f7,inset 0 1px 0 #a855f7,inset 0 -1px 0 #a855f7}
 #hub table tbody tr:hover td:last-child{box-shadow:inset -1px 0 0 #a855f7,inset 0 1px 0 #a855f7,inset 0 -1px 0 #a855f7}
+
+/* No-access screen for non-designers. */
+.denied .dn-i{font-size:44px;line-height:1}
+.denied h1{margin:14px 0 8px}
+.denied .dn-j{font-style:italic;font-size:17px;color:#d8b4fe}
+.denied .link-button{display:inline-block;margin-top:10px}
