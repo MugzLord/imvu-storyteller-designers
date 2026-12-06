@@ -14,7 +14,7 @@
     function items() { return [].slice.call(p.querySelectorAll('.rmi')); }
     function count() {
       var S = seen(), n = items().filter(function (e) { return !S.has(keyOf(e)); }).length;
-      c.hidden = !n; c.textContent = n > 9 ? '9+' : n;
+      c.hidden = false; c.textContent = n > 9 ? '9+' : n;
       b.setAttribute('aria-label', n ? 'Notifications, ' + n + ' new' : 'Notifications');
     }
     function markSeen() {
