@@ -44,7 +44,7 @@ export const derive = (purpose) => createHmac('sha256', secret()).update(purpose
 export function encryptGrant(grant) {
   const nonce = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', derive('hub/oauth-grants'), nonce);
-  const data = Buffer.concat([cipher.update(JSON.stringify(grant)), cipher.final()]);
+  const data = Buffer.concat([cipher.update(Buffer.from(JSON.stringify(grant), 'utf8')), cipher.final()]);
   return Buffer.concat([nonce, cipher.getAuthTag(), data]).toString('base64url');
 }
 
