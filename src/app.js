@@ -65,8 +65,7 @@ async function route(req, env, ctx) {
       return await vhPhoto(path.slice('/_blob/'.length));
     }
     if (path === '/api/vh/state') {
-      await volunteerIn(req, scope);
-      return json(await vhState());
+      return json(await vhState(await volunteerIn(req, scope)));
     }
     if (path.startsWith('/api/vh/')) {
       requireCondition(req.method === 'POST', 405, 'Method not allowed.');

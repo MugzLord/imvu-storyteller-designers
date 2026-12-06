@@ -6,17 +6,23 @@ import { access, HttpError, requireCondition } from './policy.js';
 
 // Volunteer Hub data: the same collections the claude.ai version used, now stored in Cloudflare D1.
 // Everyone who can log in can read them. Who can write is checked here, on the server.
-const COLLECTIONS = ['pics', 'parties', 'appr', 'reqs', 'edits', 'edone', 'ann'];
+const COLLECTIONS = ['pics', 'parties', 'appr', 'reqs', 'edits', 'edone', 'ann', 'msgs'];
+// Request history can only be removed by the owner. Messages to the coordinators are private to admins and their sender.
+const OWNER_REMOVE = new Set(['reqs', 'appr', 'edits', 'edone']);
 const ADMIN_ONLY = new Set(['parties', 'appr', 'edone', 'ann']);
 const pkey = (name) => String(name || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
 const validId = (id) => typeof id === 'string' && /^[A-Za-z0-9_-]{1,160}$/.test(id);
 const photos = () => fileStore('vh-assets');
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-export async function vhState() {
+export async function vhState(user) {
   const rows = await database().select().from(vhDocs);
   const out = Object.fromEntries(COLLECTIONS.map((name) => [name, []]));
-  for (const row of rows) if (out[row.collection]) out[row.collection].push({ id: row.id, data: row.data });
+  for (const row of rows) {
+    if (!out[row.collection]) continue;
+    if (row.collection === 'msgs' && !user?.admin && row.data?.uid !== user?.id) continue;
+    out[row.collection].push({ id: row.id, data: row.data });
+  }
   return out;
 }
 
@@ -28,6 +34,7 @@ function mayWrite(user, collection, id) {
   if (collection === 'pics') return id === me;
   if (collection === 'reqs') return id.endsWith('__' + me);
   if (collection === 'edits') return id.includes('__' + me + '__');
+  if (collection === 'msgs') return id.endsWith('__' + me);
   return false;
 }
 
@@ -35,7 +42,8 @@ export async function vhWrite(user, body) {
   const { collection, id, data, remove } = body;
   requireCondition(COLLECTIONS.includes(collection) && validId(id), 400, 'Invalid document.');
   if (remove === true) {
-    requireCondition(user.admin || (collection === 'pics' && mayWrite(user, collection, id)), 403, 'Only Toci and Jurye can do that.');
+    if (OWNER_REMOVE.has(collection)) requireCondition(user.owner, 403, 'Only the owner can remove requests.');
+    else requireCondition(user.admin || (collection === 'pics' && mayWrite(user, collection, id)), 403, 'Only Toci and Jurye can do that.');
     await database().delete(vhDocs).where(and(eq(vhDocs.collection, collection), eq(vhDocs.id, id)));
     return;
   }
@@ -44,6 +52,16 @@ export async function vhWrite(user, body) {
   const value = { ...data };
   if (collection === 'pics') value.u = user.id;
   if (collection === 'reqs' || collection === 'edits') value.uid = user.id;
+  if (collection === 'msgs') {
+    const existing = await database().select().from(vhDocs).where(and(eq(vhDocs.collection, 'msgs'), eq(vhDocs.id, id)));
+    if (existing[0]) {
+      requireCondition(user.admin, 403, 'That message was already sent.');
+      Object.assign(value, existing[0].data, { done: value.done ? 1 : 0 });
+    } else {
+      requireCondition(typeof value.x === 'string' && value.x.trim() && value.x.length <= 1000, 400, 'Write a message (up to 1000 characters).');
+      Object.assign(value, { uid: user.id, to: String(value.to || '').slice(0, 40), who: String(value.who || '').slice(0, 40), x: value.x.trim(), t: Date.now() });
+    }
+  }
   if (['appr', 'edone'].includes(collection)) value.by = user.id;
   requireCondition(JSON.stringify(value).length <= 20_000, 413, 'That is too long.');
   await database().insert(vhDocs).values({ collection, id, data: value, updated: Date.now() })
