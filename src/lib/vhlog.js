@@ -55,7 +55,6 @@ export async function ensureMember(user) {
     const roles = user.roles || {};
     const data = { imvu: '', dn: String(user.name || '').slice(0, 60), roles: Object.keys(roles).filter((key) => roles[key]), t: Date.now(), uid: String(user.id) };
     await d1().prepare('INSERT OR IGNORE INTO vh_docs (collection, id, data, updated) VALUES (?, ?, ?, ?)').bind('members', String(user.id), JSON.stringify(data), Date.now()).run();
-    await logEvent(user, 'joined');
   } catch (error) {
     console.error('Member card failed', error?.message || error);
   }
