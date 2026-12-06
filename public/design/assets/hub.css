@@ -406,7 +406,10 @@ button[data-action="announcement-delete"] {
 }
 
 /* Shared IMVU Volunteers Hub bar */
-.vh-bar { display: flex; align-items: center; gap: 10px; padding: 8px 18px; background: #241b30; color: #d8cfe6; font-size: 13px; }
+.vh-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 8px 14px; background: #241b30; color: #d8cfe6; font-size: 13px; }
+.vh-bar a.vh-back { padding: 7px 14px; border-radius: 999px; background: #7c3aed; color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,.15) inset; }
+.vh-bar a.vh-back:hover, .vh-bar a.vh-back:focus-visible { background: #6d28d9; color: #fff; }
+.vh-here { color: #c4b5fd; font-weight: 600; font-size: 12px; letter-spacing: .02em; }
 .vh-bar a { display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 600; }
 .vh-bar a:hover { color: #c4b5fd; }
 .vh-bar img { border-radius: 5px; }
