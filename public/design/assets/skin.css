@@ -89,3 +89,25 @@ body{min-height:100vh}
   #hub header .spacer{display:none}
   .dh-theme{margin-left:auto}
 }
+/* One menu only: on computers the side menu replaces the top tabs */
+@media (min-width:1100px){ #navigation{display:none!important} }
+/* Compact dashboard that fits one screen on a PC */
+#hub main > h1{margin-bottom:2px}
+#hub main > #subtitle{margin:0 0 6px}
+@media (min-width:1100px){
+  #content:has(.dashboard-summary){display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;align-items:start}
+  #content:has(.dashboard-summary) > *{margin:0!important;min-width:0}
+  #content .dashboard-summary{grid-column:1/-1;order:-1;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px}
+  #content .announcements-panel{grid-column:1;order:1}
+  #content .upcoming-deadlines{grid-column:2;order:1;grid-row:span 2}
+  #content .archived-announcements{grid-column:1;order:2}
+  #content .dashboard-details{grid-column:1/-1;order:3}
+}
+.dashboard-summary .card{padding:12px 16px;font-size:13px}
+.dashboard-summary .card b{font-size:26px;margin-top:4px}
+.announcement-empty{padding:14px 10px!important}
+.announcement-empty h3{margin:0 0 4px}
+.announcements-panel,.upcoming-deadlines{padding:14px 18px}
+.deadline-row{padding:8px 0}
+.archived-announcements{padding:10px 16px}
+.announcement-heading button{background:linear-gradient(135deg,#a855f7,#7c3aed)!important;color:#fff!important;border:1px solid #a78bfa!important;box-shadow:0 0 14px var(--dh-glow)}
