@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { and, count, eq } from '../vendor/drizzle.js';
-import { assignments, database, notifications, vhDocs } from './db.js';
+import { assignments, database, notifications, users, vhDocs } from './db.js';
 import { fileStore } from './files.js';
-import { access, HttpError, requireCondition } from './policy.js';
+import { access, AWAITING_SECOND, can, displayName, HttpError, requireCondition } from './policy.js';
 
 // Volunteer Hub data: the same collections the claude.ai version used, now stored in Cloudflare D1.
 // Everyone who can log in can read them. Who can write is checked here, on the server.
@@ -111,5 +111,18 @@ export async function myDesign(scope, record) {
   const open = rows.map(({ record: row }) => row).filter((row) => row.designerId === user.id && !['Completed'].includes(row.status))
     .sort((a, b) => String(a.deadline || '9999').localeCompare(String(b.deadline || '9999'))).slice(0, 5)
     .map((row) => ({ theme: row.theme, module: row.module, status: row.status, deadline: row.deadline || '', board: row.board, period: row.period }));
-  return { designer: true, open, unread: unread?.total || 0 };
+  // Reviewers (Staff, reviewers and admins who can review): images waiting for their review, newest first.
+  let review = [];
+  if (user.role === 'Reviewer' || can(user, 'review')) {
+    const waiting = (row) => row.designerId !== user.id && row.status !== 'Completed' && (row.assets || []).filter((image) => image.current && (image.status === 'Submitted'
+      || (image.status === AWAITING_SECOND && !(image.reviews || []).some((entry) => entry.actor === user.id && entry.version === image.current.id))));
+    const people = await db.select({ id: users.id, name: users.name, discordDisplayName: users.discordDisplayName, preferredName: users.preferredName }).from(users).where(eq(users.scope, scope));
+    const names = new Map(people.map((person) => [person.id, displayName(person)]));
+    review = rows.map(({ record: row }) => row).map((row) => ({ row, images: waiting(row) })).filter(({ images }) => images.length)
+      .map(({ row, images }) => ({ id: row.id, theme: row.theme, module: row.module, period: row.period, deadline: row.deadline || '',
+        designer: names.get(row.designerId) || row.designerName || '', images: images.length, second: images.every((image) => image.status === AWAITING_SECOND),
+        at: images.map((image) => image.current?.at || image.current?.uploaded || '').sort().at(-1) || '' }))
+      .sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 50);
+  }
+  return { designer: true, open, unread: unread?.total || 0, review, reviewer: user.role === 'Reviewer' || can(user, 'review') };
 }

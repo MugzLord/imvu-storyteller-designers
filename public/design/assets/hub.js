@@ -115,6 +115,18 @@ async function refresh({ renderPage = true, reminders = false } = {}) {
       window.sessionStorage.removeItem(publicationReturnKey);
     } catch {}
     if (!openPublication(publicationTarget(window.location.search) || publicationTarget(saved))) go('DTOD');
+    // Opened from the Volunteers Hub "To review" list: go straight to that assignment's review window.
+    const reviewId = new URLSearchParams(window.location.search).get('review');
+    if (reviewId && /^[A-Za-z0-9-]{1,80}$/.test(reviewId)) {
+      try { window.history.replaceState(null, '', '/design/'); } catch {}
+      const target = rowById(reviewId);
+      if (target) {
+        const board = (model.boards || []).find((item) => item.id === target.board || item.name === target.module);
+        const pageName = target.module === 'Shopping Guide' || board?.id === 'shopping' ? 'Shopping Guide' : 'DTOD';
+        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(target.period || '')) go(pageName, { ...defaults(), year: target.period.slice(0, 4), month: target.period.slice(5) });
+        setTimeout(() => viewAssignment(reviewId), 0);
+      }
+    }
   }
   else if (page === 'Admin' && me().role !== 'Admin') { if (detail.open) detail.close(); go('DTOD'); }
   else if (page === 'Activity Log' && changedAuditAccess) {
