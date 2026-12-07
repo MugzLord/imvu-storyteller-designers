@@ -19,7 +19,7 @@ const DEFAULTS = {
   VH_ADMIN_IDS: '562035098745176099,1359266751119884390',
   ALLOWED_USERS: '',
   // Hidden view-only guests: see every page, change nothing, and appear in no list (only in the owner's activity log).
-  GUEST_DISCORD_IDS: '1267679204934156330',
+  GUEST_DISCORD_IDS: '1267679204934156330,860971815665139763',
   SITE_URL: 'https://imvu-volunteers-hub.pages.dev',
 };
 // Order: a Cloudflare variable, then settings copied from the old Netlify site during the move, then the defaults above.
