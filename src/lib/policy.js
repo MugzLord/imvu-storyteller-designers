@@ -40,7 +40,10 @@ export function access(user) {
   const owner = user.id === ownerId();
   const roles = list(cfg('DISCORD_ROLE_IDS'));
   const admin = Array.isArray(user.permissions);
-  const reviewer = list(cfg('REVIEWER_DISCORD_IDS')).includes(user.id);
+  // Staff (Discord Staff role) review designs: they get into the Design Hub as Reviewers by default.
+  const staffRole = list(cfg('VOLUNTEER_ROLE_IDS'))[ROLE_KEYS.staff];
+  const staff = !!user.member && !!staffRole && Array.isArray(user.roles) && user.roles.includes(staffRole);
+  const reviewer = staff || list(cfg('REVIEWER_DISCORD_IDS')).includes(user.id);
   const viewer = list(cfg('VIEWER_DISCORD_IDS')).includes(user.id);
   if (!allowlisted && !owner && !admin && !reviewer && !viewer && !roles.some((role) => user.roles.includes(role))) return null;
   const defaultRole = reviewer ? 'Reviewer' : viewer ? 'Viewer' : 'Designer';
@@ -187,6 +190,6 @@ export function volunteer(user) {
   return {
     id: user.id, name: imvuNames().get(user.id) || user.discordDisplayName || user.name, avatar: user.avatar,
     owner, admin, designer: !!design,
-    roles: { storyteller: has('storyteller'), moderator: has('moderator'), designer: has('designer') || !!design, producer: has('producer'), staff: has('staff') },
+    roles: { storyteller: has('storyteller'), moderator: has('moderator'), designer: has('designer') || (!!design && !has('staff')), producer: has('producer'), staff: has('staff') },
   };
 }
