@@ -12,8 +12,17 @@
       '<img class="vh-dc-b" src="/discord-banner.jpg" alt=""><span class="vh-dc-t"><img class="vh-dc-i" src="/discord-icon.png" alt=""><b>IMVU Discord</b></span>' +
       '<small>Pop in, say hi, stay for the chaos. 🎉</small></a>';
     document.body.insertBefore(side, w);
+    // Rail of spaces (only shown for people with two or more volunteer roles).
+    var rail = document.createElement('nav');
+    rail.className = 'vh-rail';
+    rail.setAttribute('aria-label', 'Spaces');
+    document.body.insertBefore(rail, side);
     var copy = side.querySelector('.vh-side-nav');
-    function mirror() { copy.innerHTML = tabs.innerHTML; }
+    function mirror() {
+      copy.innerHTML = tabs.innerHTML;
+      var spc = tabs.querySelector('.spc');
+      rail.innerHTML = spc ? spc.innerHTML : '';
+    }
     new MutationObserver(mirror).observe(tabs, { childList: true, subtree: true, attributes: true });
     mirror();
   }
