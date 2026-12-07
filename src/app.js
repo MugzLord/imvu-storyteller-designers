@@ -75,6 +75,7 @@ async function route(req, env, ctx) {
       requireCondition(req.method === 'POST', 405, 'Method not allowed.');
       requireCondition(sameOrigin(req), 403, 'Only requests from this site are accepted.');
       const user = await volunteerIn(req, scope);
+      requireCondition(!user.guest || path === '/api/vh/seen', 403, 'This account is view-only.');
       if (path === '/api/vh/asset') return json({ id: await vhUpload(req, user) });
       const body = await req.json().catch(() => null);
       requireCondition(body && typeof body === 'object', 400, 'Invalid request.');

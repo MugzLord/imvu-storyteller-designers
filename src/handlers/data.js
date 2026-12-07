@@ -34,6 +34,7 @@ export async function designData(req) {
     }
     requireCondition(req.method === 'POST', 405, 'Method not allowed.');
     requireCondition(req.headers.get('origin') === url.origin, 403, 'Only requests from this site are accepted.');
+    requireCondition(!user.guest || !url.searchParams.has('upload'), 403, 'This account is view-only.');
     if (url.searchParams.has('upload')) {
       await receiveChunk(req, scope, user, url);
       return json({ ok: true });
@@ -42,6 +43,7 @@ export async function designData(req) {
     let body;
     try { body = await req.json(); } catch { throw new HttpError(400, 'Invalid JSON.'); }
     requireCondition(body && typeof body === 'object' && !Array.isArray(body), 400, 'Invalid request.');
+    requireCondition(!user.guest || ['markRead', 'markAll'].includes(body.action), 403, 'This account is view-only.');
     if (body.action === 'startUpload') return json({ upload: await startUpload(scope, user, body) });
     if (body.action === 'cancelUpload') { await cancelUpload(scope, user, body); return json({ ok: true }); }
     if (body.action === 'finishUpload') return json({ id: await finishUpload(scope, user, body) });

@@ -41,7 +41,7 @@ async function memberDoc(id) {
 }
 
 export async function withMember(user) {
-  if (!user || imvuNames().has(user.id)) return user;
+  if (!user || user.guest || imvuNames().has(user.id)) return user;
   const member = await memberDoc(user.id).catch(() => null);
   if (member?.imvu) return { ...user, name: member.imvu, imvu: member.imvu };
   return { ...user, needsName: true };
@@ -49,7 +49,7 @@ export async function withMember(user) {
 
 // On login, people who are not on the list get a member card straight away (Discord name for now).
 export async function ensureMember(user) {
-  if (!user?.id || imvuNames().has(user.id)) return;
+  if (!user?.id || user.guest || imvuNames().has(user.id)) return;
   try {
     if (await memberDoc(user.id)) return;
     const roles = user.roles || {};

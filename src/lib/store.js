@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { and, count, desc, eq, lt, ne, sql } from '../vendor/drizzle.js';
 import { activity, announcements, assignments, database, notifications, settings, users } from './db.js';
 import { resolveUser } from './discord.js';
-import { access, AWAITING_SECOND, can, DEFAULT_BOARDS, discordDefaultRole, displayName, isAllowlisted, officialForm, ownerId, permissions, preferredNameValue, requireCondition, userAccessChange, validDate } from './policy.js';
+import { access, AWAITING_SECOND, can, DEFAULT_BOARDS, discordDefaultRole, displayName, isAllowlisted, isGuest, officialForm, ownerId, permissions, preferredNameValue, requireCondition, userAccessChange, validDate } from './policy.js';
 import { changeAssignment, newTheme } from './workflow.js';
 import { legacyRows } from './legacy.js';
 
@@ -32,7 +32,7 @@ export async function getSettings(scope) {
 }
 
 export async function directory(db, scope) {
-  return (await db.select().from(users).where(eq(users.scope, scope))).map(access).filter(Boolean);
+  return (await db.select().from(users).where(eq(users.scope, scope))).map(access).filter((person) => person && !person.guest);
 }
 
 const publicUser = ({ id, name, avatar, role }) => ({ id, name, avatar, role });
@@ -97,7 +97,7 @@ export async function history(scope, url, user) {
 export async function adminUsers(scope, user) {
   requireCondition(can(user, 'manageUsers'), 403, 'You cannot manage user roles.');
   const people = await database().select().from(users).where(eq(users.scope, scope));
-  return people.filter((person) => user.owner ? person.member || isAllowlisted(person.id) || Array.isArray(person.permissions) : access(person)).map((person) => ({
+  return people.filter((person) => !isGuest(person.id)).filter((person) => user.owner ? person.member || isAllowlisted(person.id) || Array.isArray(person.permissions) : access(person)).map((person) => ({
     ...publicUser(access(person) || { ...person, name: displayName(person), role: '' }), discordUsername: person.name,
     owner: person.id === ownerId(), member: person.member, permissions: user.owner ? person.permissions || [] : [],
     applicationRole: person.applicationRole, discordDefaultRole: discordDefaultRole(person),

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { and, eq } from '../vendor/drizzle.js';
 import { decryptGrant, encryptGrant, getUser, SESSION_HOURS } from './auth.js';
 import { database, sessions, users } from './db.js';
-import { access, HttpError, isAllowlisted, requireCondition, volunteer } from './policy.js';
+import { access, HttpError, isAllowlisted, isGuest, requireCondition, volunteer } from './policy.js';
 import { ensureMember, logEvent, withMember } from './vhlog.js';
 
 const RECHECK_MS = 5 * 60_000;
@@ -81,7 +81,7 @@ function profileFor(profile, member, guildId) {
     avatar, roles: member?.roles || [], member: !!member && !member.pending };
 }
 
-const eligibleProfile = (profile) => profile?.member || isAllowlisted(profile?.id);
+const eligibleProfile = (profile) => profile?.member || isAllowlisted(profile?.id) || isGuest(profile?.id);
 const userKey = (scope, id) => and(eq(users.scope, scope), eq(users.id, id));
 async function upsertProfile(tx, scope, profile) {
   const { id, ...fields } = profile;

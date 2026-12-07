@@ -13,6 +13,7 @@
   HUB.ready = api('/api/me').then((me) => {
     HUB.me = me;
     document.documentElement.classList.toggle('designer', !!me.designer);
+    document.documentElement.classList.toggle('guest', !!me.guest);
     if (me.designer) api('/api/my-design').then((data) => { HUB.design = data; dispatchEvent(new Event('hub-design')); }).catch(() => {});
     return me;
   }).catch((error) => {

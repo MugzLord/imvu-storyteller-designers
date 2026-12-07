@@ -27,6 +27,7 @@ export const DEFAULT_BOARDS = [{ id: 'dtod', name: 'DTOD' }, { id: 'shopping', n
 export const DATE_NOW = () => new Date().toISOString().slice(0, 10);
 export const list = (value) => (value || '').split(',').map((item) => item.trim()).filter(Boolean);
 export const isAllowlisted = (id) => typeof id === 'string' && /^\d+$/.test(id) && list(cfg('ALLOWED_DISCORD_USER_IDS')).includes(id);
+export const isGuest = (id) => typeof id === 'string' && /^\d+$/.test(id) && list(cfg('GUEST_DISCORD_IDS')).includes(id);
 export const ownerId = () => list(cfg('ADMIN_DISCORD_IDS'))[0];
 export const clean = (value, length = 200) => typeof value === 'string' ? value.trim().slice(0, length) : '';
 export const discordName = (user) => user.discordDisplayName || user.name;
@@ -35,6 +36,8 @@ export const validDate = (value) => typeof value === 'string' && /^\d{4}-\d\d-\d
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 
 export function access(user) {
+  if (user && isGuest(user.id)) return { id: user.id, name: displayName(user), discordUsername: user.name, discordDisplayName: discordName(user),
+    preferredName: user.preferredName ?? null, avatar: user.avatar, owner: false, role: 'Viewer', permissions: [], preferences: user.preferences || {}, guest: true };
   const allowlisted = isAllowlisted(user?.id);
   if (!user?.member && !allowlisted) return null;
   const owner = user.id === ownerId();
@@ -177,6 +180,8 @@ export const imvuNames = () => {
 export const ROLE_KEYS = { storyteller: 0, moderator: 1, designer: 2, producer: 3, staff: 4 };
 export function volunteer(user) {
   if (!user) return null;
+  if (isGuest(user.id)) return { id: user.id, name: user.discordDisplayName || user.name, avatar: user.avatar, owner: false, admin: false, designer: true, guest: true,
+    roles: { storyteller: true, moderator: true, designer: true, producer: true, staff: false } };
   const owner = list(cfg('VH_OWNER_IDS')).includes(user.id);
   const admin = owner || list(cfg('VH_ADMIN_IDS')).includes(user.id);
   const named = imvuNames().has(user.id);
