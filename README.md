@@ -15,6 +15,7 @@ Everyone logs in once with Discord. Data lives in Cloudflare D1 (`DB`) and files
 
 ## Settings
 Non-secret settings have defaults in `src/lib/env.js`; any can be overridden with a Cloudflare variable.
+The people and role IDs have no defaults and must be set as Cloudflare variables: `DISCORD_ROLE_IDS`, `ADMIN_DISCORD_IDS`, `VOLUNTEER_ROLE_IDS`, `VH_OWNER_IDS`, `VH_ADMIN_IDS`, `VH_ADMIN_ROLE_IDS` (the Program Coordinator role) and `GUEST_DISCORD_IDS`.
 The only secret is `DISCORD_CLIENT_SECRET`. Reminders run hourly via `/api/cron` (or when someone uses the site).
 
 ## Backup
