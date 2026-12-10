@@ -18,6 +18,7 @@ const DEFAULTS = {
   VOLUNTEER_ROLE_IDS: '',
   VH_OWNER_IDS: '',
   VH_ADMIN_IDS: '',
+  VH_ADMIN_ROLE_IDS: '',
   ALLOWED_USERS: '',
   // View-only accounts.
   GUEST_DISCORD_IDS: '',
