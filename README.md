@@ -17,6 +17,11 @@ Everyone logs in once with Discord. Data lives in Cloudflare D1 (`DB`) and files
 Non-secret settings have defaults in `src/lib/env.js`; any can be overridden with a Cloudflare variable.
 The only secret is `DISCORD_CLIENT_SECRET`. Reminders run hourly via `/api/cron` (or when someone uses the site).
 
+## Backup
+Every hour (with the reminders), new photos and artwork are copied from KV to the private R2 bucket `vu-hub-backup` (binding `BACKUP`), under `files/`. Copies are never removed, so deleted images can be recovered.
+Once a day each database table is saved as JSON under `db/<date>/`, and the last 30 days are kept. Login sessions are left out.
+The bucket stays private: no public access and no custom domain. To restore an image, download it from the bucket in the Cloudflare dashboard.
+
 ## Local test
 `npx wrangler pages dev public` with a `.dev.vars` file containing `SESSION_SECRET=…` and `SITE_URL=http://localhost:8788`.
 

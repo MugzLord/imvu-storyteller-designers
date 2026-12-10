@@ -12,3 +12,9 @@ database_id = "f5b4964c-fe5e-446b-ab6b-0681d75b7599"
 [[kv_namespaces]]
 binding = "FILES"
 id = "fba8055bbcf440028e187cb067b56767"
+
+# Private backup of uploaded images and a daily copy of the database (see src/lib/backup.js).
+# Create the bucket "vu-hub-backup" in Cloudflare R2 before this setting goes live.
+[[r2_buckets]]
+binding = "BACKUP"
+bucket_name = "vu-hub-backup"

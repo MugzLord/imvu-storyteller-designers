@@ -9,6 +9,7 @@ import {
 } from '../lib/db.js';
 import { removeExpiredUploads } from '../lib/media.js';
 import { deadlineReminders, deliverPush } from '../lib/push.js';
+import { backup } from '../lib/backup.js';
 
 async function completeApprovedAssignments(scope) {
   const db = database();
@@ -80,6 +81,7 @@ export async function hourlyTasks() {
   const tasks = await Promise.allSettled([
     deliverPush('production'),
     removeExpiredUploads(),
+    backup().catch((error) => { console.error('Backup failed', error?.message || error); throw error; }),
     database().delete(sessions).where(
       lt(sessions.expires, new Date().toISOString())
     ),
