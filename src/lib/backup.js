@@ -1,8 +1,8 @@
 import { runtime } from './env.js';
 
 // Private backup to a Cloudflare R2 bucket (binding BACKUP), run with the hourly tasks.
-// - Files: every uploaded photo and artwork in KV is copied once to files/<same key>. Nothing is ever removed
-//   from the backup, so a photo deleted on the site can still be recovered.
+// - Files: every uploaded photo and artwork in KV is copied once to files/<same key>. Copies of images still on the
+//   site are always kept. When an image is deleted from the site, its copy is kept for DELETED_DAYS, then removed.
 // - Database: once a day, each table is saved as JSON to db/<YYYY-MM-DD>/. The last KEEP_DAYS days are kept.
 // Without a BACKUP binding this does nothing, so the site works the same before the bucket exists.
 
@@ -11,6 +11,8 @@ const FILES_PER_RUN = 25; // keeps each run short; anything left over is copied 
 const TABLES_PER_RUN = 4;
 const ROWS_PER_PART = 2000;
 const KEEP_DAYS = 30;
+const DELETED_DAYS = 90;
+const DELETED_INDEX = 'files/_deleted.json'; // backup key -> when it was first seen missing from the site
 // Login sessions (they hold Discord tokens) and half-finished uploads are not worth keeping.
 const SKIP_TABLES = new Set(['hub_sessions', 'hub_uploads']);
 
@@ -37,11 +39,17 @@ async function listR2(bucket, prefix, delimiter) {
   return { keys, folders };
 }
 
-async function copyNewFiles(kv, bucket) {
+async function syncFiles(kv, bucket) {
   let copied = 0, waiting = 0;
+  const now = Date.now();
+  const deleted = (await (await bucket.get(DELETED_INDEX))?.json().catch(() => null)) || {};
+  const before = JSON.stringify(deleted);
+  let removed = 0;
   for (const prefix of FILE_PREFIXES) {
     const saved = new Set((await listR2(bucket, 'files/' + prefix)).keys);
-    const missing = (await listKv(kv, prefix)).filter((key) => !saved.has('files/' + key));
+    const live = await listKv(kv, prefix);
+    const onSite = new Set(live.map((key) => 'files/' + key));
+    const missing = live.filter((key) => !saved.has('files/' + key));
     waiting += missing.length;
     for (const key of missing) {
       if (copied >= FILES_PER_RUN) break;
@@ -55,8 +63,25 @@ async function copyNewFiles(kv, bucket) {
       });
       copied++;
     }
+    // Images deleted from the site: note when they went, and remove the copy DELETED_DAYS later.
+    const gone = [...saved].filter((key) => !onSite.has(key));
+    // Safety: if most copies look deleted at once, the site's storage is probably unreachable or swapped, so change nothing.
+    if (gone.length > 10 && gone.length > saved.size / 2) {
+      console.error('Backup: most images look deleted from the site; leaving the backup untouched.');
+      continue;
+    }
+    for (const key of Object.keys(deleted)) if (key.startsWith('files/' + prefix) && (onSite.has(key) || !saved.has(key))) delete deleted[key];
+    const expired = [];
+    for (const key of gone) {
+      deleted[key] ??= now;
+      if (now - deleted[key] >= DELETED_DAYS * 86400_000) expired.push(key);
+    }
+    for (let at = 0; at < expired.length; at += 1000) await bucket.delete(expired.slice(at, at + 1000));
+    for (const key of expired) delete deleted[key];
+    removed += expired.length;
   }
-  return { copied, left: waiting - copied };
+  if (JSON.stringify(deleted) !== before) await bucket.put(DELETED_INDEX, JSON.stringify(deleted), { httpMetadata: { contentType: 'application/json' } });
+  return { copied, left: waiting - copied, removed, waitingToRemove: Object.keys(deleted).length };
 }
 
 async function snapshotDatabase(db, bucket) {
@@ -102,7 +127,7 @@ async function removeOldSnapshots(bucket, today) {
 export async function backup() {
   const { env } = runtime();
   if (!env.BACKUP) return { skipped: 'No BACKUP bucket is bound yet.' };
-  const files = await copyNewFiles(env.FILES, env.BACKUP);
+  const files = await syncFiles(env.FILES, env.BACKUP);
   const database = await snapshotDatabase(env.DB, env.BACKUP);
   return { files, database };
 }

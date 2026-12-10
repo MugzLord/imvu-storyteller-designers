@@ -18,7 +18,7 @@ Non-secret settings have defaults in `src/lib/env.js`; any can be overridden wit
 The only secret is `DISCORD_CLIENT_SECRET`. Reminders run hourly via `/api/cron` (or when someone uses the site).
 
 ## Backup
-Every hour (with the reminders), new photos and artwork are copied from KV to the private R2 bucket `vu-hub-backup` (binding `BACKUP`), under `files/`. Copies are never removed, so deleted images can be recovered.
+Every hour (with the reminders), new photos and artwork are copied from KV to the private R2 bucket `vu-hub-backup` (binding `BACKUP`), under `files/`. Copies of images still on the site are always kept. When an image is deleted from the site, its copy is kept for 90 days, then removed automatically.
 Once a day each database table is saved as JSON under `db/<date>/`, and the last 30 days are kept. Login sessions are left out.
 The bucket stays private: no public access and no custom domain. To restore an image, download it from the bucket in the Cloudflare dashboard.
 
