@@ -4,7 +4,7 @@ import { assignments, database, notifications, users, vhDocs } from './db.js';
 import { fileStore } from './files.js';
 import { access, AWAITING_SECOND, can, displayName, HttpError, requireCondition } from './policy.js';
 
-// Volunteer Hub data: the same collections the claude.ai version used, now stored in Cloudflare D1.
+// Volunteer Hub data: stored in Cloudflare D1.
 // Everyone who can log in can read them. Who can write is checked here, on the server.
 const COLLECTIONS = ['pics', 'parties', 'appr', 'reqs', 'edits', 'edone', 'ann', 'msgs', 'members'];
 // Request history can only be removed by the owner. Messages to the coordinators are private to admins and their sender.

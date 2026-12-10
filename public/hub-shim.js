@@ -1,5 +1,5 @@
-// Connects the Volunteer Hub page to this site's own server (it used to run inside claude.ai).
-// It offers the same small "window.claude" interface the page already uses: user, db, assets and downloads.
+// Connects the Volunteer Hub page to this site's own server.
+// It offers a small "window.hubApi" interface the page uses: user, db, assets and downloads.
 (() => {
   const HUB = window.HUB = { me: null, error: '', design: null };
   const api = async (path, options = {}) => {
@@ -73,7 +73,7 @@
       },
     }),
   };
-  window.claude = { use: (name) => (services[name] ? services[name]() : Promise.resolve(null)) };
+  window.hubApi = { use: (name) => (services[name] ? services[name]() : Promise.resolve(null)) };
   // Page views for the owner's activity log; the same page is counted at most once every 5 minutes per tab.
   HUB.seen = (page) => {
     if (!HUB.me || !/^[a-z0-9:_-]{1,40}$/.test(page || '')) return;
