@@ -183,9 +183,10 @@ export function volunteer(user) {
   if (isGuest(user.id)) return { id: user.id, name: user.discordDisplayName || user.name, avatar: user.avatar, owner: false, admin: false, designer: true, guest: true,
     roles: { storyteller: true, moderator: true, designer: true, producer: true, staff: false } };
   const owner = list(cfg('VH_OWNER_IDS')).includes(user.id);
-  const admin = owner || list(cfg('VH_ADMIN_IDS')).includes(user.id);
-  const named = imvuNames().has(user.id);
   const roles = Array.isArray(user.roles) ? user.roles : [];
+  const coordinator = !!user.member && list(cfg('VH_ADMIN_ROLE_IDS')).some((role) => roles.includes(role));
+  const admin = owner || coordinator || list(cfg('VH_ADMIN_IDS')).includes(user.id);
+  const named = imvuNames().has(user.id);
   const volunteerRoles = list(cfg('VOLUNTEER_ROLE_IDS'));
   const hasRole = user.member && volunteerRoles.some((role) => roles.includes(role));
   const design = access(user);
