@@ -21,6 +21,8 @@ const DEFAULTS = {
   // Hidden view-only guests: see every page, change nothing, and appear in no list (only in the owner's activity log).
   GUEST_DISCORD_IDS: '1267679204934156330,860971815665139763',
   SITE_URL: 'https://imvu-volunteers-hub.pages.dev',
+  // Closed to everyone but the owner (VH_OWNER_IDS). Set the Cloudflare variable HUB_LOCKED to "off" to reopen.
+  HUB_LOCKED: 'on',
 };
 // Order: a Cloudflare variable, then settings copied from the old Netlify site during the move, then the defaults above.
 export const cfg = (name) => {

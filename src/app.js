@@ -1,8 +1,8 @@
 import { json } from './lib/auth.js';
 import { migrate } from './lib/db.js';
-import { setRuntime } from './lib/env.js';
+import { cfg, setRuntime } from './lib/env.js';
 import { session, siteScope, volunteerIn } from './lib/discord.js';
-import { HttpError, requireCondition, volunteer } from './lib/policy.js';
+import { HttpError, list, requireCondition, volunteer } from './lib/policy.js';
 import { myDesign, vhDeleteAsset, vhPhoto, vhState, vhUpload, vhWrite } from './lib/vh.js';
 import { activity, claimName, logPageView, withMember } from './lib/vhlog.js';
 import { designData } from './handlers/data.js';
@@ -39,6 +39,16 @@ async function maybeHourly(env, force) {
 
 const sameOrigin = (req) => req.headers.get('origin') === new URL(req.url).origin;
 
+// While the hub is closed, only the owner gets past login.
+async function lockCheck(req) {
+  try {
+    const record = await session(req, siteScope(req));
+    return { owner: !!record && list(cfg('VH_OWNER_IDS')).includes(record.id), signedIn: !!record };
+  } catch (_) {
+    return { owner: false, signedIn: false };
+  }
+}
+
 async function route(req, env, ctx) {
   const url = new URL(req.url);
   const path = url.pathname;
@@ -50,6 +60,10 @@ async function route(req, env, ctx) {
     return json({ ok: true, ran });
   }
   ctx.waitUntil?.(maybeHourly(env, false).catch(() => {}));
+  if (cfg('HUB_LOCKED') !== 'off') {
+    const lock = await lockCheck(req);
+    if (!lock.owner) return json({ error: 'Not available for you. Don’t be nosey.', locked: true, signedIn: lock.signedIn }, 423);
+  }
   if (path === '/api/data' || path === '/api/image') return designData(req);
 
   try {
